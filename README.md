@@ -32,7 +32,7 @@ Em vez de apenas exibir temperatura e chuva isoladas, o motor agrometeorológico
 - **Balanço Hídrico e Veranico:** cálculo de evapotranspiração da cultura ($ET_c = ET_0 \times K_c$), saldo hídrico em 14 dias (últimos 7d + próximos 7d) e detecção de sequências secas contínuas.
 - **Riscos Térmicos e Operacionais:** alertas de geada ($T_{\min} \le T_{\text{frost}}$), frio crítico, estresse por calor em fases reprodutivas sensíveis, excesso de chuva na colheita/maturação e pressão de doenças fúngicas/bacterianas.
 - **Desempenho Histórico por Fase:** resumo de todas as fases já percorridas desde o plantio (chuva acumulada, $ET_c$, saldo hídrico, dias de estresse térmico e status).
-- **Múltiplos Talhões + Persistência Local:** cadastro, edição, remoção e comparação lado a lado de múltiplos talhões salvos no `localStorage`.
+- **Culturas Monitoradas por Município + Clique Único:** adicione a cultura consultada no Painel ao monitoramento com um clique; cada cultura monitorada fica travada para cultura, data de plantio e município (independente das consultas no Painel) e exibe a análise para o clima do respectivo município no `localStorage`.
 - **Gráfico Interativo Histórico & Previsão:** chuva observada vs. prevista, temperaturas máxima/mínima, faixas coloridas das fases fenológicas, linha de temperatura máxima crítica, marcador de hoje, tooltip fenológico (DAP, estágio e $ET_0$) e atalhos de período (`30 dias`, `Safra`, `Ano todo`, `Resetar Zoom`).
 - **Previsão Estendida (16 dias):** tabela diária cruzando condição do tempo, mín/máx, precipitação + probabilidade, $ET_0$, umidade média e estágio previsto da lavoura ativa.
 - **Zero Dependências de Runtime / Build:** roda diretamente abrindo `index.html` (`file://`) ou via servidor HTTP estático, com layout responsivo para desktop e mobile.
@@ -51,7 +51,7 @@ flowchart LR
     ZARC --> ANA["js/analysis.js<br/>(Motor Agrometeorológico)"]
     PHEN --> ANA
     WTH --> ANA
-    ANA --> UI["js/app.js + Chart.js<br/>(Painel / Talhões / Clima 16d)"]
+    ANA --> UI["js/app.js + Chart.js<br/>(Painel / Culturas / Clima 16d)"]
 ```
 
 ---
@@ -126,6 +126,7 @@ agri-app/
 │   ├── analysis.js                 # Motor puro de análise agrometeorológica
 │   ├── app.js                      # Estado, persistência, UI e Chart.js
 │   ├── location.js                 # Geocoding via Open-Meteo
+│   ├── monitoring.js               # Estado isolado de consulta e culturas travadas
 │   ├── phenology.js                # Cálculo de DAP, ciclos perenes e GDD
 │   ├── weather.js                  # Costura Archive + Forecast, cache e WMO
 │   └── zarc.js                     # Detecção regional e janelas ZARC

@@ -2,94 +2,91 @@
  * Main Application Logic - AgriInsight
  */
 
-const STORAGE_KEY = 'agriInsight_state_v2';
-
 let appState = null;
 let weatherChart = null;
-let lastWeatherData = null;
+let lastDashboardWeatherData = null;
 let currentChartTimeline = [];
 let currentChartRange = 'season';
-let activeAbortController = null;
+let dashboardAbortController = null;
+let monitoredAbortController = null;
 let searchAbortController = null;
-let modalMode = 'edit-active'; // 'edit-active' | 'add' | 'edit-id'
-let modalEditCropId = null;
+let modalMode = 'consult'; // 'consult' | 'add'
+let modalBaseLocation = null;
 let pendingAdmin1 = '';
 let pendingLocationName = '';
 
-function createDefaultState() {
-    const lat = -11.85;
-    const lon = -55.51;
-    const admin1 = 'Mato Grosso';
-    const regionId = detectBrazilRegion(lat, lon, admin1);
-    const defaultDate = getDefaultPlantingDate('SOY', lat, lon, admin1);
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
-    return {
-        location: {
-            lat,
-            lon,
-            name: 'Sinop, Mato Grosso - BR',
-            admin1,
-            regionId
-        },
-        crops: [
-            {
-                id: 'crop-1',
-                fieldName: 'Talhão Principal',
-                type: 'SOY',
-                plantingDate: defaultDate
-            }
-        ],
-        activeCropId: 'crop-1',
-        activeView: 'dashboard'
-    };
+function announceStatus(message) {
+    if (!message) return;
+    if (typeof document.ariaNotify === 'function') {
+        try {
+            document.ariaNotify(message);
+            return;
+        } catch (_) {
+            // Fall through to live region
+        }
+    }
+    const announcer = document.getElementById('sr-status-announcer');
+    if (announcer) {
+        announcer.textContent = '';
+        requestAnimationFrame(() => {
+            announcer.textContent = message;
+        });
+    }
 }
 
 function loadPersistedState() {
+    let rawParsed = null;
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.location && Array.isArray(parsed.crops) && parsed.crops.length > 0) {
-                if (!parsed.location.regionId) {
-                    parsed.location.regionId = detectBrazilRegion(parsed.location.lat, parsed.location.lon, parsed.location.admin1 || '');
-                }
-                if (!parsed.activeCropId || !parsed.crops.some(c => c.id === parsed.activeCropId)) {
-                    parsed.activeCropId = parsed.crops[0].id;
-                }
-                return parsed;
+        const rawV3 = localStorage.getItem(MONITORING_STORAGE_KEY);
+        if (rawV3) {
+            rawParsed = JSON.parse(rawV3);
+        } else {
+            const rawV2 = localStorage.getItem(LEGACY_STORAGE_KEY);
+            if (rawV2) {
+                rawParsed = JSON.parse(rawV2);
             }
         }
     } catch (_) {
-        // Ignore storage errors
+        rawParsed = null;
     }
-    return createDefaultState();
+    return normalizeOrMigrateState(rawParsed, {
+        detectRegionFn: detectBrazilRegion,
+        getDefaultDateFn: getDefaultPlantingDate
+    });
 }
 
 function saveState() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(MONITORING_STORAGE_KEY, JSON.stringify(appState));
     } catch (_) {
         // Ignore storage quota errors
     }
 }
 
-function getActiveCrop() {
-    return appState.crops.find(c => c.id === appState.activeCropId) || appState.crops[0];
-}
-
-function getEarliestPlantingDate() {
-    const dates = appState.crops.map(c => c.plantingDate).filter(Boolean).sort();
-    return dates[0] || getActiveCrop()?.plantingDate;
+function getCurrentConsultation() {
+    return appState.consultation;
 }
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     appState = loadPersistedState();
+    saveState();
     updateDate();
     populateCropSelect('');
     setupNavigation();
     setupModalEvents();
     syncHeaderLocationUI();
+    syncQuickMonitorButton();
+    renderFieldSwitcher();
     switchView(appState.activeView || 'dashboard');
     refreshDashboard();
 
@@ -105,11 +102,55 @@ function updateDate() {
 }
 
 function syncHeaderLocationUI() {
-    const locText = appState.location.name || `${appState.location.lat.toFixed(2)}, ${appState.location.lon.toFixed(2)}`;
+    const loc = getCurrentConsultation().location;
+    const locText = loc.name || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}`;
     document.getElementById('current-location').querySelector('.location-text').textContent = locText;
-    const regionInfo = getRegionInfo(appState.location.regionId);
-    document.getElementById('current-region-badge').querySelector('.region-text').textContent = regionInfo.name || appState.location.regionId;
+    const regionInfo = getRegionInfo(loc.regionId);
+    document.getElementById('current-region-badge').querySelector('.region-text').textContent = regionInfo.name || loc.regionId;
 }
+
+function syncQuickMonitorButton() {
+    const btn = document.getElementById('quick-monitor-btn');
+    if (!btn) return;
+    const matched = findMatchingMonitoredCrop(appState.monitoredCrops, appState.consultation);
+    if (matched) {
+        btn.className = 'btn-monitored-sm';
+        btn.disabled = true;
+        btn.title = 'Esta combinação de cultura, data e município já está monitorada';
+        btn.innerHTML = `
+            <span class="material-symbols-rounded icon-sm" aria-hidden="true">bookmark_added</span>
+            <span>Monitorada</span>
+        `;
+    } else {
+        btn.className = 'btn-filled-sm';
+        btn.disabled = false;
+        btn.title = 'Adicionar a cultura, data e município consultados ao monitoramento com um clique';
+        btn.innerHTML = `
+            <span class="material-symbols-rounded icon-sm" aria-hidden="true">bookmark_add</span>
+            <span>Adicionar ao monitoramento</span>
+        `;
+    }
+}
+
+window.quickAddCurrentToMonitoring = function () {
+    const result = addCurrentConsultationToMonitoring(appState, detectBrazilRegion);
+    saveState();
+    syncQuickMonitorButton();
+    renderFieldSwitcher();
+    if (lastDashboardWeatherData) {
+        renderActiveCrop(lastDashboardWeatherData);
+    }
+    if (appState.activeView === 'crops') {
+        refreshMonitoredCropsView();
+    }
+    const cropInfo = getCropInfo(result.item.type);
+    const cityShort = formatCityShortName(result.item.location.name) || result.item.location.name;
+    announceStatus(
+        result.added
+            ? `${cropInfo?.name || result.item.type} em ${cityShort} adicionada ao monitoramento.`
+            : `${cropInfo?.name || result.item.type} em ${cityShort} já está no monitoramento.`
+    );
+};
 
 function setupNavigation() {
     document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
@@ -135,20 +176,22 @@ function switchView(viewName) {
 
     const titles = {
         dashboard: 'Visão Geral',
-        crops: 'Talhões & Culturas',
+        crops: 'Culturas Monitoradas',
         weather: 'Previsão Climática (16 dias)'
     };
     document.getElementById('page-title').textContent = titles[target];
 
     if (target === 'dashboard' && weatherChart) {
         setTimeout(() => weatherChart.resize(), 50);
+    } else if (target === 'crops') {
+        refreshMonitoredCropsView();
     }
 }
 
 // --- Populate & Filter Crops Select (54 cultures) ---
 function populateCropSelect(filterText = '', selectedKey = null) {
     const select = document.getElementById('crop-select');
-    const currentSelection = selectedKey || select.value || getActiveCrop()?.type || 'SOY';
+    const currentSelection = selectedKey || select.value || getCurrentConsultation()?.type || 'SOY';
     const normFilter = (filterText || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
     const groups = listCropsByCategory();
@@ -222,10 +265,29 @@ function setupModalEvents() {
     const onManualCoords = () => {
         pendingAdmin1 = '';
         pendingLocationName = '';
+        clearModalError();
         checkZarcSuggestion();
     };
     latInput.addEventListener('input', onManualCoords);
     lonInput.addEventListener('input', onManualCoords);
+
+    document.getElementById('crop-select').addEventListener('change', clearModalError);
+    document.getElementById('planting-date').addEventListener('change', clearModalError);
+}
+
+function clearModalError() {
+    const errEl = document.getElementById('modal-error-banner');
+    if (errEl) {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+}
+
+function showModalError(message) {
+    const errEl = document.getElementById('modal-error-banner');
+    if (!errEl) return;
+    errEl.textContent = message;
+    errEl.style.display = 'block';
 }
 
 async function performSearch() {
@@ -266,13 +328,14 @@ function selectCity(city) {
     document.getElementById('city-search').value = city.displayName;
     pendingAdmin1 = city.admin1 || '';
     pendingLocationName = city.displayName;
+    clearModalError();
 
     checkZarcSuggestion();
 }
 
 function useBrowserGeolocation() {
     if (!navigator.geolocation) {
-        alert('Geolocalização não suportada neste navegador.');
+        showModalError('Geolocalização não suportada neste navegador.');
         return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -284,13 +347,22 @@ function useBrowserGeolocation() {
             document.getElementById('city-search').value = `Minha localização (${lat}, ${lon})`;
             pendingAdmin1 = '';
             pendingLocationName = `Local Atual (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+            clearModalError();
             checkZarcSuggestion();
         },
         () => {
-            alert('Não foi possível obter sua localização. Verifique as permissões do navegador.');
+            showModalError('Não foi possível obter sua localização. Verifique as permissões do navegador.');
         },
         { enableHighAccuracy: false, timeout: 8000 }
     );
+}
+
+function resolveModalEffectiveAdmin1(lat, lon) {
+    if (pendingAdmin1) return pendingAdmin1;
+    if (modalBaseLocation && Math.abs(lat - modalBaseLocation.lat) <= 0.0001 && Math.abs(lon - modalBaseLocation.lon) <= 0.0001) {
+        return modalBaseLocation.admin1 || '';
+    }
+    return '';
 }
 
 window.checkZarcSuggestion = function () {
@@ -305,10 +377,14 @@ window.checkZarcSuggestion = function () {
         return;
     }
 
-    const effectiveAdmin1 = pendingAdmin1 || (lat === appState.location.lat && lon === appState.location.lon ? appState.location.admin1 : '');
+    const effectiveAdmin1 = resolveModalEffectiveAdmin1(lat, lon);
     const regionId = detectBrazilRegion(lat, lon, effectiveAdmin1);
     const regionInfo = getRegionInfo(regionId);
-    regionBanner.innerHTML = `Região detectada: <strong>${regionInfo.name}</strong>`;
+    const effectiveLocLabel = pendingLocationName ||
+        (modalBaseLocation && Math.abs(lat - modalBaseLocation.lat) <= 0.0001 && Math.abs(lon - modalBaseLocation.lon) <= 0.0001
+            ? modalBaseLocation.name
+            : `${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+    regionBanner.innerHTML = `Local: <strong>${escapeHtml(effectiveLocLabel)}</strong> · Região: <strong>${escapeHtml(regionInfo.name)}</strong>`;
 
     if (!crop) {
         suggestionEl.style.display = 'none';
@@ -335,53 +411,69 @@ window.applyZarcStartDate = function () {
     const crop = document.getElementById('crop-select').value;
     const lat = parseFloat(document.getElementById('lat-input').value);
     const lon = parseFloat(document.getElementById('lon-input').value);
-    const effectiveAdmin1 = pendingAdmin1 || (lat === appState.location.lat && lon === appState.location.lon ? appState.location.admin1 : '');
+    const effectiveAdmin1 = resolveModalEffectiveAdmin1(lat, lon);
     if (crop && Number.isFinite(lat) && Number.isFinite(lon)) {
         document.getElementById('planting-date').value = getDefaultPlantingDate(crop, lat, lon, effectiveAdmin1);
+        clearModalError();
     }
 };
 
-function openModalWithCrop(cropObj, mode, title, applyLabel) {
+function openModalForMode({ mode, title, applyLabel, cropType, plantingDate, location, label = '' }) {
     modalMode = mode;
-    modalEditCropId = cropObj?.id || null;
+    const baseLoc = cloneLocation(location || getCurrentConsultation().location, detectBrazilRegion);
+    modalBaseLocation = baseLoc;
 
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-apply-btn').textContent = applyLabel;
 
     document.getElementById('city-search').value = '';
     document.getElementById('search-results').style.display = 'none';
-    document.getElementById('lat-input').value = appState.location.lat;
-    document.getElementById('lon-input').value = appState.location.lon;
-    pendingAdmin1 = appState.location.admin1 || '';
-    pendingLocationName = appState.location.name || '';
+    document.getElementById('lat-input').value = baseLoc.lat;
+    document.getElementById('lon-input').value = baseLoc.lon;
+    pendingAdmin1 = baseLoc.admin1 || '';
+    pendingLocationName = baseLoc.name || '';
+
+    const isAddMode = mode === 'add';
+    document.getElementById('modal-crop-section-title').textContent = isAddMode
+        ? 'Cultura a Monitorar'
+        : 'Cultura e Data de Referência';
+    document.getElementById('modal-lock-note').style.display = isAddMode ? 'flex' : 'none';
+    document.getElementById('field-name-group').style.display = isAddMode ? 'block' : 'none';
+    document.getElementById('field-name-input').value = isAddMode ? label : '';
 
     document.getElementById('crop-filter-input').value = '';
-    populateCropSelect('', cropObj?.type || 'SOY');
-    document.getElementById('field-name-input').value = cropObj?.fieldName || '';
-    document.getElementById('planting-date').value = cropObj?.plantingDate || getDefaultPlantingDate(cropObj?.type || 'SOY', appState.location.lat, appState.location.lon, pendingAdmin1);
+    const effectiveType = cropType || 'SOY';
+    populateCropSelect('', effectiveType);
+    document.getElementById('planting-date').value = plantingDate || getDefaultPlantingDate(effectiveType, baseLoc.lat, baseLoc.lon, baseLoc.admin1);
 
+    clearModalError();
     checkZarcSuggestion();
     document.getElementById('location-modal').style.display = 'flex';
 }
 
 window.showLocationModal = function () {
-    openModalWithCrop(getActiveCrop(), 'edit-active', 'Localização e Lavoura Ativa', 'Aplicar');
+    const cons = getCurrentConsultation();
+    openModalForMode({
+        mode: 'consult',
+        title: 'Consultar Município e Cultura',
+        applyLabel: 'Consultar',
+        cropType: cons.type,
+        plantingDate: cons.plantingDate,
+        location: cons.location
+    });
 };
 
 window.openNewCropModal = function () {
-    const num = appState.crops.length + 1;
-    openModalWithCrop(
-        { fieldName: `Talhão ${num}`, type: 'CORN', plantingDate: getDefaultPlantingDate('CORN', appState.location.lat, appState.location.lon, appState.location.admin1) },
-        'add',
-        'Adicionar Novo Talhão',
-        'Adicionar Talhão'
-    );
-};
-
-window.editCropById = function (cropId) {
-    const target = appState.crops.find(c => c.id === cropId);
-    if (!target) return;
-    openModalWithCrop(target, 'edit-id', `Editar ${target.fieldName || 'Talhão'}`, 'Salvar Alterações');
+    const cons = getCurrentConsultation();
+    openModalForMode({
+        mode: 'add',
+        title: 'Adicionar Cultura ao Monitoramento',
+        applyLabel: 'Adicionar ao Monitoramento',
+        cropType: cons.type || 'SOY',
+        plantingDate: cons.plantingDate || getDefaultPlantingDate(cons.type || 'SOY', cons.location.lat, cons.location.lon, cons.location.admin1),
+        location: cons.location,
+        label: ''
+    });
 };
 
 window.closeLocationModal = function () {
@@ -393,78 +485,104 @@ window.applySettings = function () {
     const lon = parseFloat(document.getElementById('lon-input').value);
     const cropType = document.getElementById('crop-select').value;
     let pDate = document.getElementById('planting-date').value;
-    const fieldNameRaw = document.getElementById('field-name-input').value.trim();
+    const labelRaw = document.getElementById('field-name-input').value.trim();
 
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-        alert('Informe latitude e longitude válidas.');
+        showModalError('Informe latitude e longitude válidas.');
+        return;
+    }
+    if (!cropType) {
+        showModalError('Selecione uma cultura válida.');
         return;
     }
 
-    const coordsChanged = Math.abs(lat - appState.location.lat) > 0.0001 || Math.abs(lon - appState.location.lon) > 0.0001;
-    if (coordsChanged || pendingLocationName) {
-        appState.location.lat = lat;
-        appState.location.lon = lon;
-        appState.location.admin1 = pendingAdmin1 || '';
-        const searchVal = document.getElementById('city-search').value.trim();
-        appState.location.name = pendingLocationName || searchVal || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    const baseLoc = modalBaseLocation || getCurrentConsultation().location;
+    const coordsChanged = Math.abs(lat - baseLoc.lat) > 0.0001 || Math.abs(lon - baseLoc.lon) > 0.0001;
+    const searchVal = document.getElementById('city-search').value.trim();
+    const resolvedName = coordsChanged
+        ? (pendingLocationName || searchVal || `${lat.toFixed(2)}, ${lon.toFixed(2)}`)
+        : (pendingLocationName || baseLoc.name || `${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+    const resolvedAdmin1 = coordsChanged ? (pendingAdmin1 || '') : (pendingAdmin1 || baseLoc.admin1 || '');
+
+    const targetLocation = cloneLocation({
+        lat,
+        lon,
+        name: resolvedName,
+        admin1: resolvedAdmin1
+    }, detectBrazilRegion);
+
+    if (!pDate) {
+        pDate = getDefaultPlantingDate(cropType, targetLocation.lat, targetLocation.lon, targetLocation.admin1);
     }
-    appState.location.regionId = detectBrazilRegion(appState.location.lat, appState.location.lon, appState.location.admin1);
 
-    if (!pDate && cropType) {
-        pDate = getDefaultPlantingDate(cropType, appState.location.lat, appState.location.lon, appState.location.admin1);
-    }
+    if (modalMode === 'add') {
+        const res = addMonitoredCrop(appState, {
+            type: cropType,
+            plantingDate: pDate,
+            location: targetLocation,
+            label: labelRaw
+        }, detectBrazilRegion);
 
-    if (cropType) {
-        const cropInfo = getCropInfo(cropType);
-        const defaultFieldName = fieldNameRaw || (cropInfo ? `Talhão ${cropInfo.name}` : 'Talhão');
-
-        if (modalMode === 'add') {
-            const newId = `crop-${Date.now()}`;
-            appState.crops.push({
-                id: newId,
-                fieldName: defaultFieldName,
-                type: cropType,
-                plantingDate: pDate
-            });
-            appState.activeCropId = newId;
-        } else {
-            const targetId = modalMode === 'edit-id' ? modalEditCropId : appState.activeCropId;
-            const target = appState.crops.find(c => c.id === targetId) || appState.crops[0];
-            if (target) {
-                target.fieldName = defaultFieldName;
-                target.type = cropType;
-                target.plantingDate = pDate;
-                appState.activeCropId = target.id;
-            }
+        if (!res.added) {
+            showModalError('Esta cultura com a mesma data de plantio e município já está no monitoramento.');
+            return;
         }
+
+        saveState();
+        closeLocationModal();
+        const cropInfo = getCropInfo(res.item.type);
+        const cityShort = formatCityShortName(res.item.location.name) || res.item.location.name;
+        announceStatus(`${cropInfo?.name || res.item.type} em ${cityShort} adicionada ao monitoramento.`);
+
+        if (appState.activeView === 'crops') {
+            renderFieldSwitcher();
+            syncQuickMonitorButton();
+            refreshMonitoredCropsView();
+        } else {
+            selectActiveCrop(res.item.id, false);
+        }
+        return;
     }
+
+    // 'consult' mode: updates ONLY Painel consultation, never mutating monitoredCrops
+    updateConsultation(appState, {
+        type: cropType,
+        plantingDate: pDate,
+        location: targetLocation
+    }, detectBrazilRegion);
 
     saveState();
     syncHeaderLocationUI();
+    syncQuickMonitorButton();
+    renderFieldSwitcher();
     closeLocationModal();
     refreshDashboard();
 };
 
-window.selectActiveCrop = function (cropId) {
-    if (!appState.crops.some(c => c.id === cropId)) return;
-    appState.activeCropId = cropId;
+window.selectActiveCrop = function (monitoredId, goToDashboard = false) {
+    const selected = selectMonitoredCrop(appState, monitoredId, detectBrazilRegion);
+    if (!selected) return;
     saveState();
-    if (lastWeatherData) {
-        renderAllViews(lastWeatherData);
-    } else {
-        refreshDashboard();
+    syncHeaderLocationUI();
+    syncQuickMonitorButton();
+    renderFieldSwitcher();
+    if (goToDashboard) {
+        switchView('dashboard');
     }
+    refreshDashboard();
 };
 
-window.removeCropById = function (cropId) {
-    if (appState.crops.length <= 1) return;
-    appState.crops = appState.crops.filter(c => c.id !== cropId);
-    if (appState.activeCropId === cropId) {
-        appState.activeCropId = appState.crops[0].id;
-    }
+window.removeCropById = function (monitoredId) {
+    const removed = removeMonitoredCrop(appState, monitoredId);
+    if (!removed) return;
     saveState();
-    if (lastWeatherData) {
-        renderAllViews(lastWeatherData);
+    syncQuickMonitorButton();
+    renderFieldSwitcher();
+    if (lastDashboardWeatherData) {
+        renderActiveCrop(lastDashboardWeatherData);
+    }
+    if (appState.activeView === 'crops') {
+        refreshMonitoredCropsView();
     }
 };
 
@@ -473,19 +591,20 @@ async function refreshDashboard() {
     const loader = '<div class="loader"></div>';
     document.getElementById('weather-display').innerHTML = loader;
     document.getElementById('crops-container').innerHTML = loader;
-    document.getElementById('fields-comparison-container').innerHTML = loader;
     document.getElementById('weather-table-container').innerHTML = loader;
 
-    if (activeAbortController) {
-        activeAbortController.abort();
+    if (dashboardAbortController) {
+        dashboardAbortController.abort();
     }
-    activeAbortController = new AbortController();
+    dashboardAbortController = new AbortController();
 
+    const consultation = getCurrentConsultation();
+    const loc = consultation.location;
     const weatherData = await fetchWeatherData(
-        appState.location.lat,
-        appState.location.lon,
-        getEarliestPlantingDate(),
-        { signal: activeAbortController.signal }
+        loc.lat,
+        loc.lon,
+        consultation.plantingDate,
+        { signal: dashboardAbortController.signal }
     );
 
     if (!weatherData) {
@@ -497,28 +616,27 @@ async function refreshDashboard() {
         `;
         document.getElementById('weather-display').innerHTML = errHtml;
         document.getElementById('crops-container').innerHTML = errHtml;
-        document.getElementById('fields-comparison-container').innerHTML = errHtml;
         document.getElementById('weather-table-container').innerHTML = errHtml;
         return;
     }
 
-    lastWeatherData = weatherData;
-    renderAllViews(weatherData);
+    lastDashboardWeatherData = weatherData;
+    renderDashboardViews(weatherData);
 }
 
-function renderAllViews(weatherData) {
+function renderDashboardViews(weatherData) {
     renderWeather(weatherData);
     renderFieldSwitcher();
     renderActiveCrop(weatherData);
     renderChart(weatherData.timeline);
-    renderFieldsComparison(weatherData);
     renderWeather16DayTable(weatherData);
 }
 
 function renderWeather(data) {
     const current = data.current;
     const todayItem = data.forecast7Days?.[0];
-    const regionInfo = getRegionInfo(appState.location.regionId);
+    const loc = getCurrentConsultation().location;
+    const regionInfo = getRegionInfo(loc.regionId);
 
     document.getElementById('weather-display').innerHTML = `
         <div class="weather-main">
@@ -548,22 +666,27 @@ function renderWeather(data) {
                 <span>ET₀ ${todayItem.et0} mm/d</span>
             </div>` : ''}
         </div>
-        <p class="muted-text" style="margin-top: 10px;">Macrorregião: <strong>${regionInfo.name}</strong></p>
+        <p class="muted-text" style="margin-top: 10px;">Município: <strong>${escapeHtml(loc.name)}</strong> · ${escapeHtml(regionInfo.name)}</p>
     `;
 }
 
 function renderFieldSwitcher() {
     const container = document.getElementById('field-switcher');
     container.innerHTML = '';
-    if (appState.crops.length <= 1) return;
+    const list = appState.monitoredCrops;
+    if (list.length === 0) return;
+    if (list.length === 1 && appState.activeMonitoredId === list[0].id) return;
 
-    appState.crops.forEach(c => {
-        const cropInfo = getCropInfo(c.type);
+    list.forEach(item => {
+        const cropInfo = getCropInfo(item.type);
+        const cityShort = formatCityShortName(item.location?.name);
+        const displayTitle = item.label || cropInfo?.name || item.type;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `field-pill ${c.id === appState.activeCropId ? 'active' : ''}`;
-        btn.textContent = `${c.fieldName || cropInfo?.name || c.type}`;
-        btn.onclick = () => selectActiveCrop(c.id);
+        btn.className = `field-pill ${item.id === appState.activeMonitoredId ? 'active' : ''}`;
+        btn.textContent = cityShort ? `${displayTitle} · ${cityShort}` : displayTitle;
+        btn.title = `${cropInfo?.name || item.type} — ${item.location?.name || ''} (Plantio ${formatLocalDateBR(item.plantingDate)})`;
+        btn.onclick = () => selectActiveCrop(item.id, false);
         container.appendChild(btn);
     });
 }
@@ -572,18 +695,20 @@ function renderActiveCrop(weatherData) {
     const container = document.getElementById('crops-container');
     container.innerHTML = '';
 
-    const active = getActiveCrop();
-    if (!active || !getCropInfo(active.type)) {
+    const consultation = getCurrentConsultation();
+    if (!consultation || !getCropInfo(consultation.type)) {
         container.innerHTML = '<p>Cultura não suportada.</p>';
         return;
     }
 
-    const cropInfo = getCropInfo(active.type);
-    const regionId = appState.location.regionId;
+    const cropInfo = getCropInfo(consultation.type);
+    const loc = consultation.location;
+    const regionId = loc.regionId;
     const regionInfo = getRegionInfo(regionId);
+    const matchedMonitored = findMatchingMonitoredCrop(appState.monitoredCrops, consultation);
     const analysis = analyzeCropClimate({
-        cropKey: active.type,
-        plantingDate: active.plantingDate,
+        cropKey: consultation.type,
+        plantingDate: consultation.plantingDate,
         regionId,
         weatherData
     });
@@ -631,16 +756,22 @@ function renderActiveCrop(weatherData) {
         </div>
     ` : '';
 
+    const labelSuffix = matchedMonitored?.label
+        ? ` <span class="muted-text" style="font-weight:400;">(${escapeHtml(matchedMonitored.label)})</span>`
+        : '';
+
     const card = document.createElement('div');
     card.className = 'crop-card';
     card.innerHTML = `
         <div class="crop-card-top">
             <div class="crop-title-block">
-                <h3>${cropInfo.name} <span class="muted-text" style="font-weight:400;">(${active.fieldName || 'Talhão'})</span></h3>
+                <h3>${escapeHtml(cropInfo.name)}${labelSuffix}</h3>
                 <div class="crop-meta-row">
-                    <span>Plantio/Ref: <strong>${formatLocalDateBR(active.plantingDate)}</strong></span>
+                    <span>Município: <strong>${escapeHtml(loc.name)}</strong></span>
                     <span>·</span>
-                    <span>Região: <strong>${regionInfo.name}</strong></span>
+                    <span>Plantio/Ref: <strong>${formatLocalDateBR(consultation.plantingDate)}</strong></span>
+                    <span>·</span>
+                    <span>Região: <strong>${escapeHtml(regionInfo.name)}</strong></span>
                     <span>·</span>
                     <span>ZARC: <strong>${analysis.withinZarc ? 'Dentro da janela' : 'Fora da janela'}</strong></span>
                 </div>
@@ -661,7 +792,7 @@ function renderActiveCrop(weatherData) {
                     <span class="stage-title-text">${stageInfo.dap} DAP${stageInfo.isPerennial ? ` (Ciclo ${stageInfo.cycleNumber})` : ''} — ${stageInfo.stage}</span>
                 ` : `
                     <span class="phase-badge VEGETATIVE">Pré-Plantio</span>
-                    <span class="stage-title-text">Aguardando data de início (${formatLocalDateBR(active.plantingDate)})</span>
+                    <span class="stage-title-text">Aguardando data de início (${formatLocalDateBR(consultation.plantingDate)})</span>
                 `}
             </div>
             <div class="stage-left">
@@ -697,7 +828,7 @@ function renderActiveCrop(weatherData) {
             ${alertsHtml}
         </div>
 
-        ${analysis.regionalNotes ? `<div class="regional-note-box"><strong>Contexto regional (${regionInfo.name}):</strong> ${analysis.regionalNotes}</div>` : ''}
+        ${analysis.regionalNotes ? `<div class="regional-note-box"><strong>Contexto regional (${escapeHtml(regionInfo.name)}):</strong> ${escapeHtml(analysis.regionalNotes)}</div>` : ''}
         ${historyHtml}
     `;
 
@@ -712,9 +843,9 @@ function renderChart(timeline) {
         weatherChart.destroy();
     }
 
-    const active = getActiveCrop();
-    const regionId = appState.location.regionId;
-    const cropInfo = getCropInfo(active.type);
+    const consultation = getCurrentConsultation();
+    const regionId = consultation.location.regionId;
+    const cropInfo = getCropInfo(consultation.type);
     const regional = cropInfo?.regional?.[regionId];
 
     const labels = timeline.map(d => {
@@ -727,7 +858,7 @@ function renderChart(timeline) {
     const rainObserved = timeline.map(d => (d.isForecast ? null : d.precip));
     const rainForecast = timeline.map(d => (d.isForecast ? d.precip : null));
 
-    const stageCache = timeline.map(d => calculateStage(active.type, active.plantingDate, d.date, regionId, null));
+    const stageCache = timeline.map(d => calculateStage(consultation.type, consultation.plantingDate, d.date, regionId, null));
 
     const annotations = {};
     const now = new Date();
@@ -753,7 +884,7 @@ function renderChart(timeline) {
         };
     }
 
-    const currentStage = calculateStage(active.type, active.plantingDate, todayStr, regionId, null);
+    const currentStage = calculateStage(consultation.type, consultation.plantingDate, todayStr, regionId, null);
     if (currentStage) {
         const tCrit = currentStage.tMaxCritical + (regional?.tHeatAdjustment || 0);
         annotations.heatThreshold = {
@@ -775,7 +906,7 @@ function renderChart(timeline) {
         };
     }
 
-    if (active.plantingDate) {
+    if (consultation.plantingDate) {
         let currentStageName = null;
         let currentStageType = null;
         let startIdx = -1;
@@ -956,7 +1087,7 @@ window.applyChartRange = function (range) {
     }
 
     // 'season': start ~7 days before planting date up to end of forecast
-    const pDate = getActiveCrop()?.plantingDate;
+    const pDate = getCurrentConsultation()?.plantingDate;
     let startIdx = Math.max(0, anchor - 45);
     if (pDate) {
         const pIdx = currentChartTimeline.findIndex(d => d.date >= pDate);
@@ -969,68 +1100,173 @@ window.resetChartZoom = function () {
     applyChartRange('all');
 };
 
-// --- View 2: Talhoes / Culturas Comparison ---
-function renderFieldsComparison(weatherData) {
+// --- View 2: Culturas Monitoradas (clima próprio por município) ---
+function createMonitoredCardShell(item) {
+    const cropInfo = getCropInfo(item.type);
+    const regionInfo = getRegionInfo(item.location.regionId);
+    const isActive = item.id === appState.activeMonitoredId;
+    const titleLabel = item.label ? `${cropInfo?.name || item.type} — ${item.label}` : (cropInfo?.name || item.type);
+
+    const card = document.createElement('div');
+    card.className = `field-compare-card ${isActive ? 'active-card' : ''}`;
+    card.dataset.monitoredId = item.id;
+    card.innerHTML = `
+        <div class="crop-card-top" style="margin-bottom:0;">
+            <div>
+                <h3 style="font-size:17px;">${escapeHtml(titleLabel)}</h3>
+                <p class="muted-text">${escapeHtml(item.location.name)} · ${escapeHtml(regionInfo.name)}</p>
+                <p class="muted-text">Plantio/Ref: <strong>${formatLocalDateBR(item.plantingDate)}</strong></p>
+            </div>
+            <div class="monitored-card-score" data-role="score">
+                <span class="locked-pill" title="Cultura, data e município travados no monitoramento">
+                    <span class="material-symbols-rounded icon-xs" aria-hidden="true">lock</span>
+                    Travada
+                </span>
+            </div>
+        </div>
+        <div class="monitored-card-body" data-role="body">
+            <p class="muted-text">Carregando clima de ${escapeHtml(item.location.name)}...</p>
+        </div>
+        <div class="field-card-actions">
+            <button class="btn-outlined-sm" type="button" onclick="selectActiveCrop('${item.id}', true)">
+                ${isActive ? 'Ativa no Painel' : 'Ver no Painel'}
+            </button>
+            <button class="btn-text btn-sm" style="color:var(--md-sys-color-error)" type="button" onclick="removeCropById('${item.id}')">Remover</button>
+        </div>
+    `;
+
+    card.addEventListener('click', (e) => {
+        if (e.target.closest('button, a')) return;
+        selectActiveCrop(item.id, true);
+    });
+
+    return card;
+}
+
+function updateMonitoredCardAnalysis(card, item, weatherData) {
+    const scoreEl = card.querySelector('[data-role="score"]');
+    const bodyEl = card.querySelector('[data-role="body"]');
+    if (!scoreEl || !bodyEl) return;
+
+    const analysis = analyzeCropClimate({
+        cropKey: item.type,
+        plantingDate: item.plantingDate,
+        regionId: item.location.regionId,
+        weatherData
+    });
+
+    scoreEl.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <div class="score-badge ${analysis.cssClass}" style="padding:6px 10px;">
+                <span class="score-number" style="font-size:18px;">${analysis.score}</span>
+                <div class="score-label-wrap"><span class="score-verdict">${analysis.label}</span></div>
+            </div>
+            <span class="locked-pill" title="Cultura, data e município travados no monitoramento">
+                <span class="material-symbols-rounded icon-xs" aria-hidden="true">lock</span>
+                Travada
+            </span>
+        </div>
+    `;
+
+    const currentTemp = weatherData.current?.temp != null ? `${Math.round(weatherData.current.temp)}°C agora · ` : '';
+    const bal14 = analysis.metrics.waterBalance14d ?? 0;
+    const balSign = bal14 >= 0 ? '+' : '';
+
+    bodyEl.innerHTML = `
+        <div style="font-size:13px;">
+            <strong>Estágio:</strong> ${analysis.stageInfo ? `${analysis.stageInfo.dap} DAP — ${analysis.stageInfo.stage}` : 'Pré-plantio'}
+        </div>
+        <div style="font-size:12.5px; color: var(--md-sys-color-on-surface-variant);">
+            ${currentTemp}Chuva 7d: <strong>${analysis.metrics.rainNext7 ?? 0} mm</strong> ·
+            Balanço 14d: <strong>${balSign}${bal14} mm</strong> ·
+            Veranico: <strong>${analysis.metrics.drySpellDays ?? 0}d</strong>
+        </div>
+        <div style="font-size:12.5px;">
+            ${analysis.alerts[0] ? `<strong>Principal ponto:</strong> ${escapeHtml(analysis.alerts[0].title)}` : ''}
+        </div>
+    `;
+}
+
+function updateMonitoredCardError(card, item) {
+    const bodyEl = card.querySelector('[data-role="body"]');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = `
+        <div class="error-state-box" style="padding:10px; font-size:12.5px;">
+            <div>Falha ao carregar o clima de <strong>${escapeHtml(item.location.name)}</strong>.</div>
+            <button class="btn-outlined-sm" type="button" onclick="refreshMonitoredCropsView()">Tentar novamente</button>
+        </div>
+    `;
+}
+
+async function refreshMonitoredCropsView() {
     const container = document.getElementById('fields-comparison-container');
-    container.innerHTML = '';
+    if (!container) return;
 
-    const regionId = appState.location.regionId;
-    appState.crops.forEach(c => {
-        const cropInfo = getCropInfo(c.type);
-        if (!cropInfo) return;
-        const analysis = analyzeCropClimate({
-            cropKey: c.type,
-            plantingDate: c.plantingDate,
-            regionId,
-            weatherData
-        });
-        const isActive = c.id === appState.activeCropId;
+    if (monitoredAbortController) {
+        monitoredAbortController.abort();
+    }
 
-        const card = document.createElement('div');
-        card.className = `field-compare-card ${isActive ? 'active-card' : ''}`;
-        card.innerHTML = `
-            <div class="crop-card-top" style="margin-bottom:0;">
-                <div>
-                    <h3 style="font-size:17px;">${c.fieldName || cropInfo.name}</h3>
-                    <p class="muted-text">${cropInfo.name} · Plantio ${formatLocalDateBR(c.plantingDate)}</p>
+    if (appState.monitoredCrops.length === 0) {
+        const cons = getCurrentConsultation();
+        const cropInfo = getCropInfo(cons.type);
+        container.innerHTML = `
+            <div class="empty-monitored-state">
+                <p><strong>Nenhuma cultura monitorada no momento.</strong></p>
+                <p class="muted-text">Adicione a cultura consultada no Painel (${escapeHtml(cropInfo?.name || cons.type)} em ${escapeHtml(cons.location.name)}) ou cadastre outra combinação de cultura, data e município.</p>
+                <div class="card-header-actions" style="justify-content:center; margin-top:12px;">
+                    <button class="btn-filled" type="button" onclick="quickAddCurrentToMonitoring()">Monitorar consulta atual</button>
+                    <button class="btn-outlined" type="button" onclick="openNewCropModal()">+ Adicionar Cultura</button>
                 </div>
-                <div class="score-badge ${analysis.cssClass}" style="padding:6px 10px;">
-                    <span class="score-number" style="font-size:18px;">${analysis.score}</span>
-                    <div class="score-label-wrap"><span class="score-verdict">${analysis.label}</span></div>
-                </div>
-            </div>
-            <div style="font-size:13px;">
-                <strong>Estágio:</strong> ${analysis.stageInfo ? `${analysis.stageInfo.dap} DAP — ${analysis.stageInfo.stage}` : 'Pré-plantio'}
-            </div>
-            <div style="font-size:12.5px; color: var(--md-sys-color-on-surface-variant);">
-                Chuva 7d: <strong>${analysis.metrics.rainNext7 ?? 0} mm</strong> ·
-                Balanço 14d: <strong>${(analysis.metrics.waterBalance14d ?? 0) >= 0 ? '+' : ''}${analysis.metrics.waterBalance14d ?? 0} mm</strong> ·
-                Veranico: <strong>${analysis.metrics.drySpellDays ?? 0}d</strong>
-            </div>
-            <div style="font-size:12.5px;">
-                ${analysis.alerts[0] ? `<strong>Principal ponto:</strong> ${analysis.alerts[0].title}` : ''}
-            </div>
-            <div class="field-card-actions">
-                <button class="btn-outlined-sm" type="button" onclick="selectActiveCrop('${c.id}'); switchView('dashboard');">
-                    ${isActive ? 'Ativo no Painel' : 'Ver no Painel'}
-                </button>
-                <button class="btn-text btn-sm" type="button" onclick="editCropById('${c.id}')">Editar</button>
-                ${appState.crops.length > 1 ? `<button class="btn-text btn-sm" style="color:var(--md-sys-color-error)" type="button" onclick="removeCropById('${c.id}')">Remover</button>` : ''}
             </div>
         `;
+        return;
+    }
+
+    monitoredAbortController = new AbortController();
+    const signal = monitoredAbortController.signal;
+
+    container.innerHTML = '';
+    const cardsById = new Map();
+
+    appState.monitoredCrops.forEach(item => {
+        if (!getCropInfo(item.type)) return;
+        const card = createMonitoredCardShell(item);
+        cardsById.set(item.id, card);
         container.appendChild(card);
     });
+
+    const groups = groupMonitoredByLocation(appState.monitoredCrops);
+    await Promise.all(groups.map(async (group) => {
+        const weatherData = await fetchWeatherData(
+            group.location.lat,
+            group.location.lon,
+            group.earliestPlantingDate,
+            { signal }
+        );
+        if (signal.aborted) return;
+
+        group.items.forEach(item => {
+            const card = cardsById.get(item.id);
+            if (!card) return;
+            if (!weatherData) {
+                updateMonitoredCardError(card, item);
+            } else {
+                updateMonitoredCardAnalysis(card, item, weatherData);
+            }
+        });
+    }));
 }
 
 // --- View 3: 16-Day Weather Table ---
 function renderWeather16DayTable(weatherData) {
     const container = document.getElementById('weather-table-container');
-    const active = getActiveCrop();
-    const cropInfo = getCropInfo(active.type);
-    const regionId = appState.location.regionId;
+    const consultation = getCurrentConsultation();
+    const cropInfo = getCropInfo(consultation.type);
+    const loc = consultation.location;
+    const regionId = loc.regionId;
 
     document.getElementById('weather-view-subtitle').textContent =
-        `Local: ${appState.location.name} · Cruzamento com ${cropInfo?.name || active.type} (${active.fieldName || 'Talhão'})`;
+        `Município: ${loc.name} · Cruzamento com ${cropInfo?.name || consultation.type} (Plantio ${formatLocalDateBR(consultation.plantingDate)})`;
 
     const days = weatherData.forecast16Days || [];
     if (days.length === 0) {
@@ -1039,7 +1275,7 @@ function renderWeather16DayTable(weatherData) {
     }
 
     const rowsHtml = days.map(d => {
-        const st = calculateStage(active.type, active.plantingDate, d.date, regionId, null);
+        const st = calculateStage(consultation.type, consultation.plantingDate, d.date, regionId, null);
         return `
             <tr>
                 <td><strong>${formatLocalDateBR(d.date)}</strong></td>

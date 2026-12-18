@@ -79,6 +79,20 @@ function getCachedWeather(cacheKey) {
         return mem.data;
     }
 
+    const parts = cacheKey.split('|');
+    if (parts.length === 3) {
+        const prefix = `${parts[0]}|${parts[1]}|`;
+        const requestedStart = parts[2];
+        for (const [key, entry] of memoryWeatherCache.entries()) {
+            if (key.startsWith(prefix) && now - entry.ts < WEATHER_CACHE_TTL_MS) {
+                const entryStart = key.slice(prefix.length);
+                if (entryStart <= requestedStart) {
+                    return entry.data;
+                }
+            }
+        }
+    }
+
     if (typeof sessionStorage !== 'undefined') {
         try {
             const raw = sessionStorage.getItem(`agri_weather_${cacheKey}`);

@@ -12,6 +12,7 @@ const { detectBrazilRegion, getZarcSuggestion, isDateWithinWindow } = require(pa
 const { calculateStage, diffDaysUTC, formatLocalDateBR } = require(path.join(ROOT, 'js', 'phenology.js'));
 const { processCombinedData } = require(path.join(ROOT, 'js', 'weather.js'));
 const { analyzeCropClimate } = require(path.join(ROOT, 'js', 'analysis.js'));
+const monitoring = require(path.join(ROOT, 'js', 'monitoring.js'));
 
 const REGION_KEYS = ['SUL', 'SUDESTE', 'CENTRO_OESTE', 'MATOPIBA', 'NORDESTE_SEMIARIDO', 'NORTE'];
 
@@ -201,4 +202,100 @@ test('5. Motor de análise: cenários agronômicos distintos', () => {
     });
     assert.equal(preRes.isPrePlanting, true);
     assert.equal(preRes.status, 'FAVORAVEL');
+});
+
+test('6. Monitoramento travado por cultura/data/município, isolamento do Painel e clique único', () => {
+    const getDefaultDateFn = (crop, lat, lon, admin1) => {
+        const z = getZarcSuggestion(crop, lat, lon, admin1);
+        return z ? `2026-${z.start}` : '2026-10-01';
+    };
+
+    // 6.1 Migração de estado legado v2 -> v3
+    const legacyV2 = {
+        location: { lat: -11.85, lon: -55.51, name: 'Sinop, Mato Grosso - BR', admin1: 'Mato Grosso', regionId: 'CENTRO_OESTE' },
+        crops: [
+            { id: 'crop-1', fieldName: 'Talhão Principal', type: 'SOY', plantingDate: '2026-10-15' },
+            { id: 'crop-2', fieldName: 'Safra Especial', type: 'CORN', plantingDate: '2026-11-01' }
+        ],
+        activeCropId: 'crop-1',
+        activeView: 'crops'
+    };
+    const state = monitoring.normalizeOrMigrateState(legacyV2, { detectRegionFn: detectBrazilRegion, getDefaultDateFn });
+    assert.equal(state.monitoredCrops.length, 2);
+    assert.equal(state.monitoredCrops[0].label, '');
+    assert.equal(state.monitoredCrops[1].label, 'Safra Especial');
+    assert.equal(state.monitoredCrops[0].locked, true);
+    assert.equal(state.monitoredCrops[0].location.name, 'Sinop, Mato Grosso - BR');
+    assert.equal(state.consultation.type, 'SOY');
+    assert.equal(state.activeMonitoredId, 'crop-1');
+
+    // 6.2 Isolamento: alterar consulta no Painel não altera nenhuma cultura monitorada
+    const snapshotMonitored = structuredClone(state.monitoredCrops);
+    monitoring.updateConsultation(state, {
+        type: 'COFFEE',
+        plantingDate: '2026-09-01',
+        location: { lat: -21.18, lon: -47.81, name: 'Ribeirão Preto, São Paulo - BR', admin1: 'São Paulo' }
+    }, detectBrazilRegion);
+    assert.deepEqual(state.monitoredCrops, snapshotMonitored);
+    assert.equal(state.activeMonitoredId, null);
+    assert.equal(state.consultation.location.regionId, 'SUDESTE');
+
+    // 6.3 Clique único adiciona consulta atual como item travado e evita duplicatas
+    const click1 = monitoring.addCurrentConsultationToMonitoring(state, detectBrazilRegion);
+    assert.equal(click1.added, true);
+    assert.equal(state.monitoredCrops.length, 3);
+    assert.equal(click1.item.locked, true);
+    assert.equal(click1.item.location.name, 'Ribeirão Preto, São Paulo - BR');
+    assert.equal(state.activeMonitoredId, click1.item.id);
+
+    const click2 = monitoring.addCurrentConsultationToMonitoring(state, detectBrazilRegion);
+    assert.equal(click2.added, false);
+    assert.equal(state.monitoredCrops.length, 3);
+    assert.equal(click2.item.id, click1.item.id);
+
+    // 6.4 Mesma cultura em data diferente no mesmo município é aceita
+    const diffDate = monitoring.addMonitoredCrop(state, {
+        type: 'COFFEE',
+        plantingDate: '2026-09-15',
+        location: { lat: -21.18, lon: -47.81, name: 'Ribeirão Preto, São Paulo - BR', admin1: 'São Paulo' }
+    }, detectBrazilRegion);
+    assert.equal(diffDate.added, true);
+    assert.equal(state.monitoredCrops.length, 4);
+
+    // 6.5 Selecionar item monitorado carrega seu município/cultura/data na consulta, mantendo isolamento posterior
+    const selected = monitoring.selectMonitoredCrop(state, click1.item.id, detectBrazilRegion);
+    assert.equal(selected.id, click1.item.id);
+    assert.equal(state.consultation.type, 'COFFEE');
+    assert.equal(state.consultation.location.name, 'Ribeirão Preto, São Paulo - BR');
+    assert.equal(state.activeMonitoredId, click1.item.id);
+
+    monitoring.updateConsultation(state, {
+        type: 'WHEAT',
+        plantingDate: '2026-05-15',
+        location: { lat: -23.31, lon: -51.16, name: 'Londrina, Paraná - BR', admin1: 'Paraná' }
+    }, detectBrazilRegion);
+    const reloadedSelected = state.monitoredCrops.find(c => c.id === click1.item.id);
+    assert.equal(reloadedSelected.type, 'COFFEE');
+    assert.equal(reloadedSelected.location.name, 'Ribeirão Preto, São Paulo - BR');
+
+    // 6.6 Agrupamento por município para buscar clima próprio de cada município
+    const groups = monitoring.groupMonitoredByLocation(state.monitoredCrops);
+    assert.equal(groups.length, 2);
+    const rpGroup = groups.find(g => g.location.name.includes('Ribeirão Preto'));
+    assert.equal(rpGroup.items.length, 2);
+    assert.equal(rpGroup.earliestPlantingDate, '2026-09-01');
+
+    // 6.7 Remover todas as culturas monitoradas mantém consulta do Painel intacta
+    for (const item of [...state.monitoredCrops]) {
+        assert.equal(monitoring.removeMonitoredCrop(state, item.id), true);
+    }
+    assert.equal(state.monitoredCrops.length, 0);
+    assert.equal(state.activeMonitoredId, null);
+    assert.equal(state.consultation.type, 'WHEAT');
+
+    // 6.8 Verificação estática: nenhum termo "talhão"/"talhões" na UI (index.html / js/app.js)
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+    assert.equal(/talh[ãa]o|talh[õo]es/i.test(indexHtml), false);
+    assert.equal(/talh[ãa]o|talh[õo]es/i.test(appJs), false);
 });

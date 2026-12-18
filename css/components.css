@@ -13,6 +13,13 @@
     flex-wrap: wrap;
 }
 
+.card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 /* Field switcher pills */
 .field-switcher {
     display: flex;
@@ -346,11 +353,65 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-compare-card:hover {
+    border-color: var(--md-sys-color-primary);
 }
 
 .field-compare-card.active-card {
     border-color: var(--md-sys-color-primary);
     box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+}
+
+.locked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.icon-xs {
+    font-size: 15px !important;
+    vertical-align: middle;
+}
+
+.empty-monitored-state {
+    grid-column: 1 / -1;
+    background: #fff;
+    border: 1px dashed var(--md-sys-color-outline);
+    border-radius: 14px;
+    padding: 24px 16px;
+    text-align: center;
+}
+
+.modal-lock-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 12.5px;
+    margin-bottom: 12px;
+}
+
+.modal-error-banner {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-error);
+    font-size: 12.5px;
+    font-weight: 500;
+    margin-bottom: 12px;
 }
 
 .field-card-actions {

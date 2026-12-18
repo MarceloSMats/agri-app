@@ -31,8 +31,8 @@
             <div class="nav-header" title="AgriInsight">
                 <span class="material-symbols-rounded logo-icon" aria-hidden="true">agriculture</span>
             </div>
-            <button class="nav-fab" type="button" onclick="openNewCropModal()" title="Adicionar talhão ou alterar local"
-                aria-label="Adicionar talhão ou alterar local">
+            <button class="nav-fab" type="button" onclick="openNewCropModal()" title="Adicionar cultura ao monitoramento"
+                aria-label="Adicionar cultura ao monitoramento">
                 <span class="material-symbols-rounded" aria-hidden="true">add</span>
             </button>
             <div class="nav-links" role="tablist" aria-label="Seções do aplicativo">
@@ -42,7 +42,7 @@
                     <span class="nav-label">Painel</span>
                 </button>
                 <button class="nav-item" type="button" data-view="crops" role="tab" aria-selected="false"
-                    title="Talhões e Culturas" aria-label="Talhões e Culturas">
+                    title="Culturas Monitoradas" aria-label="Culturas Monitoradas">
                     <span class="material-symbols-rounded" aria-hidden="true">grass</span>
                     <span class="nav-label">Culturas</span>
                 </button>
@@ -67,7 +67,7 @@
                         <span class="region-text">Centro-Oeste</span>
                     </span>
                     <button class="location-chip" type="button" id="current-location" onclick="showLocationModal()"
-                        aria-label="Alterar localização e cultura ativa">
+                        aria-label="Alterar município e cultura consultada">
                         <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
                         <span class="location-text">Selecione um local</span>
                     </button>
@@ -95,10 +95,16 @@
                                 <h2>Monitoramento da Lavoura</h2>
                                 <div class="field-switcher" id="field-switcher"></div>
                             </div>
-                            <button class="btn-outlined-sm" type="button" onclick="openNewCropModal()">
-                                <span class="material-symbols-rounded icon-sm" aria-hidden="true">add</span>
-                                Novo Talhão
-                            </button>
+                            <div class="card-header-actions">
+                                <button class="btn-filled-sm" type="button" id="quick-monitor-btn" onclick="quickAddCurrentToMonitoring()">
+                                    <span class="material-symbols-rounded icon-sm" aria-hidden="true">bookmark_add</span>
+                                    <span>Adicionar ao monitoramento</span>
+                                </button>
+                                <button class="btn-outlined-sm" type="button" onclick="showLocationModal()">
+                                    <span class="material-symbols-rounded icon-sm" aria-hidden="true">tune</span>
+                                    Alterar consulta
+                                </button>
+                            </div>
                         </div>
                         <div class="crops-grid" id="crops-container">
                             <div class="loader"></div>
@@ -135,15 +141,15 @@
                 </div>
             </div>
 
-            <!-- VIEW 2: CROPS / FIELDS MANAGEMENT -->
+            <!-- VIEW 2: MONITORED CROPS MANAGEMENT -->
             <div class="view-section" id="view-crops">
                 <section class="card">
                     <div class="card-header card-header-wrap">
                         <div>
-                            <h2>Talhões e Culturas Monitoradas</h2>
-                            <p class="muted-text">Compare a favorabilidade climática entre os talhões cadastrados na propriedade.</p>
+                            <h2>Culturas Monitoradas</h2>
+                            <p class="muted-text">Cada cultura monitorada fica travada para cultura, data de plantio e município, exibindo a análise para o clima do respectivo município.</p>
                         </div>
-                        <button class="btn-filled" type="button" onclick="openNewCropModal()">+ Adicionar Talhão</button>
+                        <button class="btn-filled" type="button" onclick="openNewCropModal()">+ Adicionar Cultura</button>
                     </div>
                     <div class="fields-comparison-grid" id="fields-comparison-container">
                         <div class="loader"></div>
@@ -213,10 +219,15 @@
 
             <hr class="modal-divider">
 
-            <h3>Configuração do Talhão</h3>
-            <div class="input-group">
-                <label for="field-name-input">Nome do Talhão (opcional)</label>
-                <input type="text" id="field-name-input" placeholder="Ex: Talhão Sede / Pivô 01">
+            <h3 id="modal-crop-section-title">Cultura e Data de Referência</h3>
+            <p class="modal-lock-note" id="modal-lock-note" style="display: none;">
+                <span class="material-symbols-rounded icon-sm" aria-hidden="true">lock</span>
+                Cultura, data de plantio e município ficam travados ao adicionar ao monitoramento.
+            </p>
+            <div class="modal-error-banner" id="modal-error-banner" role="alert" style="display: none;"></div>
+            <div class="input-group" id="field-name-group">
+                <label for="field-name-input">Identificação / Rótulo (opcional)</label>
+                <input type="text" id="field-name-input" placeholder="Ex: Safra 26/27 — Sequeiro">
             </div>
 
             <div class="input-group">
@@ -239,6 +250,8 @@
         </div>
     </div>
 
+    <div id="sr-status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
     <!-- Scripts -->
     <script src="js/data/agronomicIndices.js"></script>
     <script src="js/location.js"></script>
@@ -246,6 +259,7 @@
     <script src="js/phenology.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/analysis.js"></script>
+    <script src="js/monitoring.js"></script>
     <script src="js/app.js"></script>
 </body>
 
