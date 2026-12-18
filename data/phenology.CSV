@@ -1,0 +1,280 @@
+cropKey;cropName;isPerennial;stageOrder;stageName;stageType;critical;maxDap
+SOY;Soja;FALSO;1;VE (Emergência);VEGETATIVE;FALSO;8
+SOY;Soja;FALSO;2;VC (Cotilédone);VEGETATIVE;FALSO;16
+SOY;Soja;FALSO;3;V1-V3 (Vegetativo Inicial);VEGETATIVE;FALSO;30
+SOY;Soja;FALSO;4;V4-Vn (Vegetativo Final);VEGETATIVE;FALSO;45
+SOY;Soja;FALSO;5;R1 (Início Floração);REPRODUCTIVE;VERDADEIRO;55
+SOY;Soja;FALSO;6;R2 (Floração Plena);REPRODUCTIVE;VERDADEIRO;65
+SOY;Soja;FALSO;7;R3-R4 (Formação Vagem);REPRODUCTIVE;VERDADEIRO;80
+SOY;Soja;FALSO;8;R5 (Enchimento Grão);REPRODUCTIVE;VERDADEIRO;100
+SOY;Soja;FALSO;9;R6 (Grão Cheio);REPRODUCTIVE;FALSO;112
+SOY;Soja;FALSO;10;R7 (Início Maturação);MATURATION;FALSO;120
+SOY;Soja;FALSO;11;R8 (Colheita);HARVEST;FALSO;999
+CORN;Milho (1ª Safra);FALSO;1;VE (Emergência);VEGETATIVE;FALSO;9
+CORN;Milho (1ª Safra);FALSO;2;V3-V6 (Definição Produção);VEGETATIVE;FALSO;30
+CORN;Milho (1ª Safra);FALSO;3;V10-VT (Pré-Pendoamento);VEGETATIVE;VERDADEIRO;55
+CORN;Milho (1ª Safra);FALSO;4;R1 (Pendoamento/Polinização);REPRODUCTIVE;VERDADEIRO;68
+CORN;Milho (1ª Safra);FALSO;5;R2-R3 (Grão Leitoso);REPRODUCTIVE;VERDADEIRO;88
+CORN;Milho (1ª Safra);FALSO;6;R4-R5 (Grão Pastoso);REPRODUCTIVE;FALSO;110
+CORN;Milho (1ª Safra);FALSO;7;R6 (Maturação Fisiológica);MATURATION;FALSO;130
+CORN;Milho (1ª Safra);FALSO;8;Colheita;HARVEST;FALSO;999
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;1;VE (Emergência);VEGETATIVE;FALSO;8
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;2;V3-V6 (Definição Produção);VEGETATIVE;FALSO;28
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;3;V10-VT (Pré-Pendoamento);VEGETATIVE;VERDADEIRO;52
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;4;R1 (Pendoamento/Polinização);REPRODUCTIVE;VERDADEIRO;64
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;5;R2-R3 (Grão Leitoso);REPRODUCTIVE;VERDADEIRO;84
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;6;R4-R5 (Grão Pastoso);REPRODUCTIVE;FALSO;105
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;7;R6 (Maturação Fisiológica);MATURATION;FALSO;125
+CORN_SAFRINHA;Milho 2ª Safra (Safrinha);FALSO;8;Colheita;HARVEST;FALSO;999
+COFFEE;Café (Arábica);VERDADEIRO;1;Indução Floral;VEGETATIVE;FALSO;30
+COFFEE;Café (Arábica);VERDADEIRO;2;Florada Principal;REPRODUCTIVE;VERDADEIRO;60
+COFFEE;Café (Arábica);VERDADEIRO;3;Chumbinho/Expansão;VEGETATIVE;VERDADEIRO;130
+COFFEE;Café (Arábica);VERDADEIRO;4;Enchimento (Granação);REPRODUCTIVE;VERDADEIRO;200
+COFFEE;Café (Arábica);VERDADEIRO;5;Maturação;MATURATION;FALSO;250
+COFFEE;Café (Arábica);VERDADEIRO;6;Colheita;HARVEST;FALSO;305
+COFFEE;Café (Arábica);VERDADEIRO;7;Repouso;VEGETATIVE;FALSO;365
+BEANS;Feijão;FALSO;1;Emergência;VEGETATIVE;FALSO;7
+BEANS;Feijão;FALSO;2;V1-V4 (Vegetativo);VEGETATIVE;FALSO;24
+BEANS;Feijão;FALSO;3;Florescimento;REPRODUCTIVE;VERDADEIRO;40
+BEANS;Feijão;FALSO;4;Formação e Enchimento de Vagens;REPRODUCTIVE;VERDADEIRO;62
+BEANS;Feijão;FALSO;5;Maturação;MATURATION;FALSO;80
+BEANS;Feijão;FALSO;6;Colheita;HARVEST;FALSO;999
+WHEAT;Trigo;FALSO;1;Germinação/Estabelecimento;VEGETATIVE;FALSO;15
+WHEAT;Trigo;FALSO;2;Perfilhamento/Elongação;VEGETATIVE;FALSO;45
+WHEAT;Trigo;FALSO;3;Espigamento/Florescimento;REPRODUCTIVE;VERDADEIRO;70
+WHEAT;Trigo;FALSO;4;Granação;REPRODUCTIVE;VERDADEIRO;105
+WHEAT;Trigo;FALSO;5;Maturação;MATURATION;FALSO;130
+WHEAT;Trigo;FALSO;6;Colheita;HARVEST;FALSO;999
+RICE;Arroz;FALSO;1;Emergência;VEGETATIVE;FALSO;12
+RICE;Arroz;FALSO;2;Perfilhamento;VEGETATIVE;FALSO;42
+RICE;Arroz;FALSO;3;Florescimento / Panícula;REPRODUCTIVE;VERDADEIRO;68
+RICE;Arroz;FALSO;4;Granação;REPRODUCTIVE;VERDADEIRO;95
+RICE;Arroz;FALSO;5;Maturação;MATURATION;FALSO;115
+RICE;Arroz;FALSO;6;Colheita;HARVEST;FALSO;999
+SUNFLOWER;Girassol;FALSO;1;Emergência/Vegetativo;VEGETATIVE;FALSO;25
+SUNFLOWER;Girassol;FALSO;2;Botão Floral/Floração;REPRODUCTIVE;VERDADEIRO;65
+SUNFLOWER;Girassol;FALSO;3;Enchimento/Maturação;MATURATION;FALSO;100
+SUNFLOWER;Girassol;FALSO;4;Colheita;HARVEST;FALSO;999
+COTTON;Algodão;FALSO;1;Emergência/Estabelecimento;VEGETATIVE;FALSO;20
+COTTON;Algodão;FALSO;2;Vegetativo / Botão Floral;VEGETATIVE;FALSO;55
+COTTON;Algodão;FALSO;3;Florescimento / Formação de Maçã;REPRODUCTIVE;VERDADEIRO;105
+COTTON;Algodão;FALSO;4;Abertura de Capulho;REPRODUCTIVE;FALSO;145
+COTTON;Algodão;FALSO;5;Maturação;MATURATION;FALSO;168
+COTTON;Algodão;FALSO;6;Colheita;HARVEST;FALSO;999
+SORGHUM;Sorgo;FALSO;1;Emergência;VEGETATIVE;FALSO;10
+SORGHUM;Sorgo;FALSO;2;Definição de Produção;VEGETATIVE;FALSO;35
+SORGHUM;Sorgo;FALSO;3;Florescimento;REPRODUCTIVE;VERDADEIRO;65
+SORGHUM;Sorgo;FALSO;4;Enchimento de Grãos;REPRODUCTIVE;VERDADEIRO;92
+SORGHUM;Sorgo;FALSO;5;Maturação;MATURATION;FALSO;112
+SORGHUM;Sorgo;FALSO;6;Colheita;HARVEST;FALSO;999
+POTATO;Batata;FALSO;1;Emergência/Estolonização;VEGETATIVE;FALSO;25
+POTATO;Batata;FALSO;2;Tuberização / Enchimento (Bulking);VEGETATIVE;VERDADEIRO;75
+POTATO;Batata;FALSO;3;Maturação / Senescência;MATURATION;FALSO;100
+POTATO;Batata;FALSO;4;Colheita;HARVEST;FALSO;999
+SUGARCANE;Cana-de-açúcar;VERDADEIRO;1;Brotação / Estabelecimento;VEGETATIVE;FALSO;60
+SUGARCANE;Cana-de-açúcar;VERDADEIRO;2;Perfilhamento / Crescimento Máximo;VEGETATIVE;VERDADEIRO;240
+SUGARCANE;Cana-de-açúcar;VERDADEIRO;3;Maturação (Acúmulo de Sacarose);MATURATION;FALSO;315
+SUGARCANE;Cana-de-açúcar;VERDADEIRO;4;Colheita (Safra);HARVEST;FALSO;365
+BROCCOLI;Brócolis;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;35
+BROCCOLI;Brócolis;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;80
+BROCCOLI;Brócolis;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;120
+BROCCOLI;Brócolis;FALSO;4;Final de estação (Llate);MATURATION;FALSO;135
+BROCCOLI;Brócolis;FALSO;5;Colheita;HARVEST;FALSO;999
+CABBAGE;Repolho;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;40
+CABBAGE;Repolho;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;100
+CABBAGE;Repolho;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;150
+CABBAGE;Repolho;FALSO;4;Final de estação (Llate);MATURATION;FALSO;165
+CABBAGE;Repolho;FALSO;5;Colheita;HARVEST;FALSO;999
+CARROT;Cenoura;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;30
+CARROT;Cenoura;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;70
+CARROT;Cenoura;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;130
+CARROT;Cenoura;FALSO;4;Final de estação (Llate);MATURATION;FALSO;150
+CARROT;Cenoura;FALSO;5;Colheita;HARVEST;FALSO;999
+CAULIFLOWER;Couve-flor;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;35
+CAULIFLOWER;Couve-flor;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;85
+CAULIFLOWER;Couve-flor;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;125
+CAULIFLOWER;Couve-flor;FALSO;4;Final de estação (Llate);MATURATION;FALSO;140
+CAULIFLOWER;Couve-flor;FALSO;5;Colheita;HARVEST;FALSO;999
+CELERY;Aipo;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+CELERY;Aipo;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;65
+CELERY;Aipo;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;110
+CELERY;Aipo;FALSO;4;Final de estação (Llate);MATURATION;FALSO;125
+CELERY;Aipo;FALSO;5;Colheita;HARVEST;FALSO;999
+LETTUCE;Alface;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+LETTUCE;Alface;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+LETTUCE;Alface;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;65
+LETTUCE;Alface;FALSO;4;Final de estação (Llate);MATURATION;FALSO;75
+LETTUCE;Alface;FALSO;5;Colheita;HARVEST;FALSO;999
+ONION_DRY;Cebola seca;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;15
+ONION_DRY;Cebola seca;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;40
+ONION_DRY;Cebola seca;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;110
+ONION_DRY;Cebola seca;FALSO;4;Final de estação (Llate);MATURATION;FALSO;150
+ONION_DRY;Cebola seca;FALSO;5;Colheita;HARVEST;FALSO;999
+ONION_GREEN;Cebola verde;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+ONION_GREEN;Cebola verde;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;55
+ONION_GREEN;Cebola verde;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;65
+ONION_GREEN;Cebola verde;FALSO;4;Final de estação (Llate);MATURATION;FALSO;70
+ONION_GREEN;Cebola verde;FALSO;5;Colheita;HARVEST;FALSO;999
+SPINACH;Espinafre;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+SPINACH;Espinafre;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;40
+SPINACH;Espinafre;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;55
+SPINACH;Espinafre;FALSO;4;Final de estação (Llate);MATURATION;FALSO;60
+SPINACH;Espinafre;FALSO;5;Colheita;HARVEST;FALSO;999
+RADISH;Rabanete;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;5
+RADISH;Rabanete;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;15
+RADISH;Rabanete;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;30
+RADISH;Rabanete;FALSO;4;Final de estação (Llate);MATURATION;FALSO;35
+RADISH;Rabanete;FALSO;5;Colheita;HARVEST;FALSO;999
+EGGPLANT;Berinjela;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;30
+EGGPLANT;Berinjela;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;70
+EGGPLANT;Berinjela;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;110
+EGGPLANT;Berinjela;FALSO;4;Final de estação (Llate);MATURATION;FALSO;130
+EGGPLANT;Berinjela;FALSO;5;Colheita;HARVEST;FALSO;999
+PEPPER;Pimentão;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;30
+PEPPER;Pimentão;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;70
+PEPPER;Pimentão;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;180
+PEPPER;Pimentão;FALSO;4;Final de estação (Llate);MATURATION;FALSO;210
+PEPPER;Pimentão;FALSO;5;Colheita;HARVEST;FALSO;999
+TOMATO;Tomate;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;30
+TOMATO;Tomate;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;70
+TOMATO;Tomate;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;115
+TOMATO;Tomate;FALSO;4;Final de estação (Llate);MATURATION;FALSO;145
+TOMATO;Tomate;FALSO;5;Colheita;HARVEST;FALSO;999
+CANTALOUPE;Melão cantalupo;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;30
+CANTALOUPE;Melão cantalupo;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;75
+CANTALOUPE;Melão cantalupo;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;110
+CANTALOUPE;Melão cantalupo;FALSO;4;Final de estação (Llate);MATURATION;FALSO;120
+CANTALOUPE;Melão cantalupo;FALSO;5;Colheita;HARVEST;FALSO;999
+CUCUMBER;Pepino;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+CUCUMBER;Pepino;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+CUCUMBER;Pepino;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;90
+CUCUMBER;Pepino;FALSO;4;Final de estação (Llate);MATURATION;FALSO;105
+CUCUMBER;Pepino;FALSO;5;Colheita;HARVEST;FALSO;999
+PUMPKIN;Abóbora;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+PUMPKIN;Abóbora;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+PUMPKIN;Abóbora;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;80
+PUMPKIN;Abóbora;FALSO;4;Final de estação (Llate);MATURATION;FALSO;100
+PUMPKIN;Abóbora;FALSO;5;Colheita;HARVEST;FALSO;999
+ZUCCHINI;Abobrinha;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+ZUCCHINI;Abobrinha;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+ZUCCHINI;Abobrinha;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;75
+ZUCCHINI;Abobrinha;FALSO;4;Final de estação (Llate);MATURATION;FALSO;90
+ZUCCHINI;Abobrinha;FALSO;5;Colheita;HARVEST;FALSO;999
+MELON;Melão;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+MELON;Melão;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;60
+MELON;Melão;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;100
+MELON;Melão;FALSO;4;Final de estação (Llate);MATURATION;FALSO;120
+MELON;Melão;FALSO;5;Colheita;HARVEST;FALSO;999
+WATERMELON;Melancia;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+WATERMELON;Melancia;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+WATERMELON;Melancia;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;80
+WATERMELON;Melancia;FALSO;4;Final de estação (Llate);MATURATION;FALSO;110
+WATERMELON;Melancia;FALSO;5;Colheita;HARVEST;FALSO;999
+BEET;Beterraba de mesa;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;15
+BEET;Beterraba de mesa;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;40
+BEET;Beterraba de mesa;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;60
+BEET;Beterraba de mesa;FALSO;4;Final de estação (Llate);MATURATION;FALSO;70
+BEET;Beterraba de mesa;FALSO;5;Colheita;HARVEST;FALSO;999
+CASSAVA;Mandioca (1º ano);VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+CASSAVA;Mandioca (1º ano);VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;60
+CASSAVA;Mandioca (1º ano);VERDADEIRO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;150
+CASSAVA;Mandioca (1º ano);VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;210
+SWEET_POTATO;Batata-doce;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;15
+SWEET_POTATO;Batata-doce;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;45
+SWEET_POTATO;Batata-doce;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;95
+SWEET_POTATO;Batata-doce;FALSO;4;Final de estação (Llate);MATURATION;FALSO;125
+SWEET_POTATO;Batata-doce;FALSO;5;Colheita;HARVEST;FALSO;999
+SUGAR_BEET;Beterraba açucareira;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+SUGAR_BEET;Beterraba açucareira;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;60
+SUGAR_BEET;Beterraba açucareira;FALSO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;110
+SUGAR_BEET;Beterraba açucareira;FALSO;4;Final de estação (Llate);MATURATION;FALSO;160
+SUGAR_BEET;Beterraba açucareira;FALSO;5;Colheita;HARVEST;FALSO;999
+GREEN_BEAN;Feijão-vagem;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+GREEN_BEAN;Feijão-vagem;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+GREEN_BEAN;Feijão-vagem;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;80
+GREEN_BEAN;Feijão-vagem;FALSO;4;Final de estação (Llate);MATURATION;FALSO;90
+GREEN_BEAN;Feijão-vagem;FALSO;5;Colheita;HARVEST;FALSO;999
+FABA_BEAN;Fava;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+FABA_BEAN;Fava;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+FABA_BEAN;Fava;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;85
+FABA_BEAN;Fava;FALSO;4;Final de estação (Llate);MATURATION;FALSO;100
+FABA_BEAN;Fava;FALSO;5;Colheita;HARVEST;FALSO;999
+COWPEA;Feijão-caupi;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+COWPEA;Feijão-caupi;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+COWPEA;Feijão-caupi;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;80
+COWPEA;Feijão-caupi;FALSO;4;Final de estação (Llate);MATURATION;FALSO;100
+COWPEA;Feijão-caupi;FALSO;5;Colheita;HARVEST;FALSO;999
+GROUNDNUT;Amendoim;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+GROUNDNUT;Amendoim;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;60
+GROUNDNUT;Amendoim;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;105
+GROUNDNUT;Amendoim;FALSO;4;Final de estação (Llate);MATURATION;FALSO;130
+GROUNDNUT;Amendoim;FALSO;5;Colheita;HARVEST;FALSO;999
+LENTIL;Lentilha;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+LENTIL;Lentilha;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+LENTIL;Lentilha;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;110
+LENTIL;Lentilha;FALSO;4;Final de estação (Llate);MATURATION;FALSO;150
+LENTIL;Lentilha;FALSO;5;Colheita;HARVEST;FALSO;999
+PEA;Ervilha;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+PEA;Ervilha;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+PEA;Ervilha;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;85
+PEA;Ervilha;FALSO;4;Final de estação (Llate);MATURATION;FALSO;100
+PEA;Ervilha;FALSO;5;Colheita;HARVEST;FALSO;999
+ARTICHOKE;Alcachofra (1º ano);VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;40
+ARTICHOKE;Alcachofra (1º ano);VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;80
+ARTICHOKE;Alcachofra (1º ano);VERDADEIRO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;330
+ARTICHOKE;Alcachofra (1º ano);VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;360
+ASPARAGUS;Aspargo;VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;90
+ASPARAGUS;Aspargo;VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;120
+ASPARAGUS;Aspargo;VERDADEIRO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;320
+ASPARAGUS;Aspargo;VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;365
+FLAX;Linho;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+FLAX;Linho;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;60
+FLAX;Linho;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;110
+FLAX;Linho;FALSO;4;Final de estação (Llate);MATURATION;FALSO;150
+FLAX;Linho;FALSO;5;Colheita;HARVEST;FALSO;999
+CASTOR;Mamona;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;25
+CASTOR;Mamona;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;65
+CASTOR;Mamona;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;130
+CASTOR;Mamona;FALSO;4;Final de estação (Llate);MATURATION;FALSO;180
+CASTOR;Mamona;FALSO;5;Colheita;HARVEST;FALSO;999
+SAFFLOWER;Cártamo;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+SAFFLOWER;Cártamo;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;55
+SAFFLOWER;Cártamo;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;100
+SAFFLOWER;Cártamo;FALSO;4;Final de estação (Llate);MATURATION;FALSO;125
+SAFFLOWER;Cártamo;FALSO;5;Colheita;HARVEST;FALSO;999
+SESAME;Gergelim;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+SESAME;Gergelim;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+SESAME;Gergelim;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;90
+SESAME;Gergelim;FALSO;4;Final de estação (Llate);MATURATION;FALSO;110
+SESAME;Gergelim;FALSO;5;Colheita;HARVEST;FALSO;999
+BARLEY;Cevada;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+BARLEY;Cevada;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;45
+BARLEY;Cevada;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;105
+BARLEY;Cevada;FALSO;4;Final de estação (Llate);MATURATION;FALSO;135
+BARLEY;Cevada;FALSO;5;Colheita;HARVEST;FALSO;999
+OATS;Aveia;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+OATS;Aveia;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;45
+OATS;Aveia;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;105
+OATS;Aveia;FALSO;4;Final de estação (Llate);MATURATION;FALSO;135
+OATS;Aveia;FALSO;5;Colheita;HARVEST;FALSO;999
+MILLET;Milheto;FALSO;1;Fase inicial (Lini);VEGETATIVE;FALSO;20
+MILLET;Milheto;FALSO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;50
+MILLET;Milheto;FALSO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;105
+MILLET;Milheto;FALSO;4;Final de estação (Llate);MATURATION;FALSO;140
+MILLET;Milheto;FALSO;5;Colheita;HARVEST;FALSO;999
+ALFALFA;Alfafa (1º corte);VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;10
+ALFALFA;Alfafa (1º corte);VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;40
+ALFALFA;Alfafa (1º corte);VERDADEIRO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;65
+ALFALFA;Alfafa (1º corte);VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;75
+BERMUDA_HAY;Capim-bermuda para feno;VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;10
+BERMUDA_HAY;Capim-bermuda para feno;VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;25
+BERMUDA_HAY;Capim-bermuda para feno;VERDADEIRO;3;Meio de estação (Lmid);VEGETATIVE;VERDADEIRO;100
+BERMUDA_HAY;Capim-bermuda para feno;VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;135
+BANANA;Banana (1º ano);VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;120
+BANANA;Banana (1º ano);VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;210
+BANANA;Banana (1º ano);VERDADEIRO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;330
+BANANA;Banana (1º ano);VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;390
+PINEAPPLE;Abacaxi;VERDADEIRO;1;Fase inicial (Lini);VEGETATIVE;FALSO;60
+PINEAPPLE;Abacaxi;VERDADEIRO;2;Desenvolvimento da cultura (Ldev);VEGETATIVE;FALSO;180
+PINEAPPLE;Abacaxi;VERDADEIRO;3;Meio de estação (Lmid);REPRODUCTIVE;VERDADEIRO;780
+PINEAPPLE;Abacaxi;VERDADEIRO;4;Final de estação (Llate);MATURATION;FALSO;790

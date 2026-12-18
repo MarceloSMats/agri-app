@@ -1,0 +1,19 @@
+{
+  "name": "agri-insight",
+  "version": "2.0.0",
+  "description": "Monitoramento agrometeorológico que cruza dados climáticos históricos e previsão de 16 dias com fases fenológicas e índices regionais do Brasil.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MarceloSMats/agri-app.git"
+  },
+  "author": "MarceloSMats <marcelo.matsumura@gmail.com>",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:db": "node scripts/build-agronomic-db.mjs",
+    "test": "node --test tests/agronomy.test.mjs",
+    "dev": "python -m http.server 8765"
+  }
+}
