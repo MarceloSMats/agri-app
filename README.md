@@ -2,12 +2,15 @@
 
 Aplicação web leve para **análise de favorabilidade climática de lavouras**, cruzando histórico meteorológico observado e previsão estendida de 16 dias com a **fenologia** e os **índices agronômicos regionalizados** de 54 culturas nas 6 macrorregiões agroclimáticas do Brasil.
 
+[![Demo Online](https://img.shields.io/badge/Demo%20Online-GitHub%20Pages-2ea44f?style=for-the-badge&logo=githubpages&logoColor=white)](https://marcelosmats.github.io/agri-app/)
 ![Vanilla JS](https://img.shields.io/badge/Vanilla%20JS-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=111)
 ![Open-Meteo API](https://img.shields.io/badge/Open--Meteo-ERA5%20%2B%20GFS-0288D1?style=for-the-badge)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4.7-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
 ![Culturas](https://img.shields.io/badge/Base%20Agron%C3%B4mica-54%20Culturas%20%C3%97%206%20Regi%C3%B5es-386A20?style=for-the-badge)
 ![Node Tests](https://img.shields.io/badge/Testes-node%3A%3Atest-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
+
+> 🌐 **Acesse a aplicação online:** https://marcelosmats.github.io/agri-app/
 
 ---
 
@@ -132,6 +135,7 @@ agri-app/
 │   └── agronomy.test.mjs           # Suíte automatizada (node --test)
 ├── .gitattributes
 ├── .gitignore
+├── .nojekyll
 ├── index.html
 ├── LICENSE
 └── package.json
@@ -140,6 +144,9 @@ agri-app/
 ---
 
 ## 🚀 Como Executar e Testar
+
+### Demo Online (GitHub Pages)
+Acesse diretamente pelo navegador: **https://marcelosmats.github.io/agri-app/**
 
 ### Opção 1: Abrir diretamente no navegador
 Basta abrir o arquivo `index.html` diretamente no navegador (`file://`). Todos os dados agronômicos ficam disponíveis localmente via `js/data/agronomicIndices.js` e o clima é consultado diretamente na API pública Open-Meteo.
