@@ -1,0 +1,123 @@
+:root {
+    --android-inset-top: 0px;
+    --android-inset-bottom: 0px;
+    --android-inset-left: 0px;
+    --android-inset-right: 0px;
+}
+
+html,
+body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+    font-family: 'Roboto', sans-serif;
+}
+
+button,
+.nav-item,
+.chip-btn,
+.field-pill {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.main-content {
+    padding-top: calc(16px + var(--android-inset-top));
+    padding-left: calc(16px + var(--android-inset-left));
+    padding-right: calc(16px + var(--android-inset-right));
+}
+
+.table-responsive,
+.modal,
+.search-results-dropdown {
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal-backdrop {
+    padding:
+        calc(16px + var(--android-inset-top))
+        calc(12px + var(--android-inset-right))
+        calc(16px + var(--android-inset-bottom))
+        calc(12px + var(--android-inset-left));
+}
+
+.modal {
+    max-height: calc(100dvh - 32px - var(--android-inset-top) - var(--android-inset-bottom));
+    overflow-y: auto;
+}
+
+/* Offline indicator banner */
+#android-offline-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background-color: var(--md-sys-color-warning-bg, #fff3cd);
+    color: var(--md-sys-color-warning-text, #7a4f01);
+    border: 1px solid var(--md-sys-color-warning-border, #e5a93b);
+    font-size: 13px;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+#android-offline-banner.hidden {
+    display: none;
+}
+
+#android-offline-banner .material-symbols-rounded {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .nav-rail {
+        height: calc(64px + var(--android-inset-bottom));
+        padding-top: 4px;
+        padding-bottom: calc(4px + var(--android-inset-bottom));
+        padding-left: calc(12px + var(--android-inset-left));
+        padding-right: calc(12px + var(--android-inset-right));
+    }
+
+    .main-content {
+        padding-top: calc(12px + var(--android-inset-top));
+        padding-left: calc(12px + var(--android-inset-left));
+        padding-right: calc(12px + var(--android-inset-right));
+        padding-bottom: calc(88px + var(--android-inset-bottom));
+    }
+
+    .btn-filled,
+    .btn-outlined,
+    .btn-filled-sm,
+    .btn-outlined-sm,
+    .btn-monitored-sm,
+    .chip-btn,
+    .field-pill {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icon-close-btn {
+        min-width: 40px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* Tablet / landscape edge-to-edge support with left nav rail */
+@media (min-width: 641px) {
+    .nav-rail {
+        padding-top: calc(20px + var(--android-inset-top));
+        padding-bottom: calc(20px + var(--android-inset-bottom));
+        padding-left: var(--android-inset-left);
+        width: calc(var(--nav-width) + var(--android-inset-left));
+    }
+
+    .main-content {
+        padding-bottom: calc(20px + var(--android-inset-bottom));
+    }
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Solar circle behind sprout (within 66dp safe zone: x,y in 21..87) -->
+    <path
+        android:fillColor="#F5C74D"
+        android:pathData="M67,30 A8,8 0 1,0 67,46 A8,8 0 1,0 67,30 Z" />
+    <!-- Subtle soil ridge arcs -->
+    <path
+        android:fillColor="#B7F397"
+        android:pathData="M30,72 C42,64 66,64 78,72 C66,69 42,69 30,72 Z" />
+    <!-- Center stem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,70 L56,70 L56,43 L52,43 Z" />
+    <!-- Left leaf -->
+    <path
+        android:fillColor="#B7F397"
+        android:pathData="M53,58 C42,58 33,50 32,39 C43,39 52,46 53,58 Z" />
+    <!-- Right leaf -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M55,54 C56,43 65,36 76,36 C75,47 66,54 55,54 Z" />
+    <!-- Base furrow highlight -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,76 C45,71 63,71 73,76 C63,74 45,74 35,76 Z" />
+</vector>
