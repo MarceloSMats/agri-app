@@ -162,6 +162,16 @@
         },
 
         handleBackPress: function () {
+            var chartPopup = document.getElementById('chart-detail-popup');
+            if (chartPopup && !chartPopup.hidden) {
+                if (typeof window.closeChartPopup === 'function') {
+                    window.closeChartPopup();
+                } else {
+                    chartPopup.hidden = true;
+                }
+                return 'HANDLED';
+            }
+
             var modal = document.getElementById('location-modal');
             if (modal && modal.style.display === 'flex') {
                 var searchResults = document.getElementById('search-results');

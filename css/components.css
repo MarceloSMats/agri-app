@@ -308,6 +308,200 @@
     color: var(--md-sys-color-on-surface-variant);
 }
 
+/* Compact external interactive chart series legend */
+.chart-series-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.chart-legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: #fff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.chart-legend-chip .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.chart-legend-chip .legend-dot.line {
+    height: 3px;
+    border-radius: 2px;
+}
+
+.chart-legend-chip.is-hidden {
+    opacity: 0.42;
+    text-decoration: line-through;
+    background: var(--md-sys-color-surface-container);
+}
+
+/* Closable floating chart detail popup */
+.chart-detail-popup {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    z-index: 20;
+    min-width: 220px;
+    max-width: 280px;
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+    padding: 10px 12px;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.chart-detail-popup[hidden] {
+    display: none !important;
+}
+
+.chart-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.chart-popup-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.chart-popup-title-wrap strong {
+    font-size: 13px;
+    color: var(--md-sys-color-on-surface);
+}
+
+.chart-popup-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.chart-popup-badge.observed {
+    background: #e3f2fd;
+    color: #0d47a1;
+}
+
+.chart-popup-badge.forecast {
+    background: #e1f5fe;
+    color: #01579b;
+}
+
+.chart-popup-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    transition: background-color 0.15s ease;
+}
+
+.chart-popup-close:hover,
+.chart-popup-close:active {
+    background: var(--md-sys-color-outline-variant);
+}
+
+.chart-popup-close .material-symbols-rounded {
+    font-size: 18px;
+}
+
+.chart-popup-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chart-popup-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+}
+
+.chart-popup-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.chart-popup-metric-label {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+}
+
+.chart-popup-metric-value {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.chart-popup-metric-value.temp-max { color: #ba1a1a; }
+.chart-popup-metric-value.temp-min { color: #386a20; }
+.chart-popup-metric-value.rain { color: #006c99; }
+
+.chart-popup-stage {
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+@media (max-width: 640px) {
+    .chart-detail-popup {
+        top: 6px !important;
+        left: 6px !important;
+        right: 6px !important;
+        max-width: none;
+        transform: none !important;
+        min-width: 0;
+    }
+
+    .chart-series-legend {
+        gap: 5px;
+    }
+
+    .chart-legend-chip {
+        padding: 4px 8px;
+        font-size: 11px;
+    }
+}
+
 .phase-legend {
     display: flex;
     gap: 12px;

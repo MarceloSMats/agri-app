@@ -122,8 +122,22 @@
                                 <button class="btn-text btn-sm" type="button" onclick="resetChartZoom()">Resetar Zoom</button>
                             </div>
                         </div>
+                        <div class="chart-series-legend" id="chart-series-legend" role="group" aria-label="Séries visíveis no gráfico"></div>
                         <div class="chart-container">
                             <canvas id="forecastChart"></canvas>
+                            <div class="chart-detail-popup" id="chart-detail-popup" role="dialog" aria-label="Detalhes do dia selecionado" hidden>
+                                <div class="chart-popup-header">
+                                    <div class="chart-popup-title-wrap">
+                                        <strong id="chart-popup-date"></strong>
+                                        <span class="chart-popup-badge" id="chart-popup-kind"></span>
+                                    </div>
+                                    <button class="chart-popup-close" id="chart-popup-close" type="button" onclick="closeChartPopup(event)"
+                                        aria-label="Fechar popup" title="Fechar">
+                                        <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                                    </button>
+                                </div>
+                                <div class="chart-popup-body" id="chart-popup-body"></div>
+                            </div>
                         </div>
                         <div class="chart-footer">
                             <div class="phase-legend" aria-label="Legenda das fases fenológicas">

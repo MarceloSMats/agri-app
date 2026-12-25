@@ -7,6 +7,11 @@ let weatherChart = null;
 let lastDashboardWeatherData = null;
 let currentChartTimeline = [];
 let currentChartRange = 'season';
+let currentChartStageCache = [];
+let selectedChartIndex = null;
+let chartPopupPinned = false;
+let chartOutsideListenerBound = false;
+let lastChartIsMobile = typeof window !== 'undefined' ? window.innerWidth <= 640 : false;
 let dashboardAbortController = null;
 let monitoredAbortController = null;
 let searchAbortController = null;
@@ -91,7 +96,17 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshDashboard();
 
     window.addEventListener('resize', () => {
-        if (weatherChart) weatherChart.resize();
+        const nowMobile = window.innerWidth <= 640;
+        if (weatherChart) {
+            if (nowMobile !== lastChartIsMobile && lastDashboardWeatherData?.timeline) {
+                lastChartIsMobile = nowMobile;
+                renderChart(lastDashboardWeatherData.timeline);
+            } else {
+                weatherChart.resize();
+            }
+        } else {
+            lastChartIsMobile = nowMobile;
+        }
     });
 });
 
@@ -241,8 +256,15 @@ function setupModalEvents() {
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && backdrop.style.display === 'flex') {
-            closeLocationModal();
+        if (e.key === 'Escape') {
+            if (backdrop.style.display === 'flex') {
+                closeLocationModal();
+                return;
+            }
+            const popup = document.getElementById('chart-detail-popup');
+            if (popup && !popup.hidden && typeof window.closeChartPopup === 'function') {
+                window.closeChartPopup();
+            }
         }
     });
 
@@ -588,6 +610,9 @@ window.removeCropById = function (monitoredId) {
 
 // --- Dashboard & Views Rendering ---
 async function refreshDashboard() {
+    if (typeof window.closeChartPopup === 'function') {
+        window.closeChartPopup();
+    }
     const loader = '<div class="loader"></div>';
     document.getElementById('weather-display').innerHTML = loader;
     document.getElementById('crops-container').innerHTML = loader;
@@ -836,57 +861,299 @@ function renderActiveCrop(weatherData) {
 }
 
 // --- Chart ---
+const selectedDayPlugin = {
+    id: 'selectedDayLine',
+    afterDatasetsDraw(chart) {
+        if (selectedChartIndex == null) return;
+        const xScale = chart.scales?.x;
+        const area = chart.chartArea;
+        if (!xScale || !area) return;
+        const x = xScale.getPixelForValue(selectedChartIndex);
+        if (!Number.isFinite(x) || x < area.left || x > area.right) return;
+
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(56, 106, 32, 0.5)';
+        ctx.moveTo(x, area.top);
+        ctx.lineTo(x, area.bottom);
+        ctx.stroke();
+        ctx.restore();
+    }
+};
+
+function getVisibleBoxWidthPx(ctx, start, end) {
+    const xScale = ctx?.chart?.scales?.x;
+    if (!xScale) return 0;
+    const minIdx = Number.isFinite(xScale.min) ? xScale.min : 0;
+    const maxIdx = Number.isFinite(xScale.max) ? xScale.max : Math.max(0, currentChartTimeline.length - 1);
+    const visStart = Math.max(start - 0.5, minIdx);
+    const visEnd = Math.min(end + 0.5, maxIdx);
+    if (visEnd <= visStart) return 0;
+    const pxStart = xScale.getPixelForValue(visStart);
+    const pxEnd = xScale.getPixelForValue(visEnd);
+    return Math.abs(pxEnd - pxStart);
+}
+
+function bindChartOutsideClick() {
+    if (chartOutsideListenerBound) return;
+    chartOutsideListenerBound = true;
+    document.addEventListener('click', (e) => {
+        const popup = document.getElementById('chart-detail-popup');
+        if (!popup || popup.hidden) return;
+        if (e.target.closest('.chart-card')) return;
+        window.closeChartPopup();
+    });
+}
+
+function openChartPopup(idx, caretX, pin = false) {
+    const popup = document.getElementById('chart-detail-popup');
+    const dateEl = document.getElementById('chart-popup-date');
+    const kindEl = document.getElementById('chart-popup-kind');
+    const bodyEl = document.getElementById('chart-popup-body');
+    const container = popup?.parentElement;
+    if (!popup || !dateEl || !kindEl || !bodyEl) return;
+
+    const day = currentChartTimeline[idx];
+    if (!day) return;
+
+    const st = currentChartStageCache[idx] || null;
+    selectedChartIndex = idx;
+    if (pin) chartPopupPinned = true;
+
+    dateEl.textContent = formatLocalDateBR(day.date);
+    kindEl.textContent = day.isForecast ? 'Previsão' : 'Observado';
+    kindEl.className = `chart-popup-badge ${day.isForecast ? 'forecast' : 'observed'}`;
+
+    const maxTxt = day.maxTemp != null ? `${day.maxTemp.toFixed(1)}°C` : '—';
+    const minTxt = day.minTemp != null ? `${day.minTemp.toFixed(1)}°C` : '—';
+    const rainTxt = `${(day.precip ?? 0).toFixed(1)} mm`;
+    const et0Txt = day.et0 != null ? `${Number(day.et0).toFixed(1)} mm` : '—';
+
+    const stageHtml = st
+        ? `<div class="chart-popup-stage"><strong>${st.dap} DAP</strong> — ${escapeHtml(st.stage)}</div>`
+        : '<div class="chart-popup-stage">Pré-plantio</div>';
+
+    bodyEl.innerHTML = `
+        <div class="chart-popup-metrics">
+            <div class="chart-popup-metric">
+                <span class="chart-popup-metric-label">Máxima</span>
+                <span class="chart-popup-metric-value temp-max">${maxTxt}</span>
+            </div>
+            <div class="chart-popup-metric">
+                <span class="chart-popup-metric-label">Mínima</span>
+                <span class="chart-popup-metric-value temp-min">${minTxt}</span>
+            </div>
+            <div class="chart-popup-metric">
+                <span class="chart-popup-metric-label">Chuva</span>
+                <span class="chart-popup-metric-value rain">${rainTxt}</span>
+            </div>
+            <div class="chart-popup-metric">
+                <span class="chart-popup-metric-label">ET₀</span>
+                <span class="chart-popup-metric-value">${et0Txt}</span>
+            </div>
+        </div>
+        ${stageHtml}
+    `;
+
+    popup.hidden = false;
+
+    // On desktop, position popup on the opposite side of the hovered/clicked column
+    if (window.innerWidth > 640 && container) {
+        const containerW = container.clientWidth || 400;
+        const popupW = popup.offsetWidth || 250;
+        const x = Number.isFinite(caretX) ? caretX : containerW / 2;
+        const leftPx = x > containerW / 2
+            ? Math.max(8, x - popupW - 14)
+            : Math.min(containerW - popupW - 8, x + 14);
+        popup.style.left = `${leftPx}px`;
+        popup.style.right = 'auto';
+        popup.style.top = '10px';
+    } else {
+        popup.style.left = '';
+        popup.style.right = '';
+        popup.style.top = '';
+    }
+
+    if (weatherChart) {
+        weatherChart.draw();
+    }
+}
+
+window.closeChartPopup = function (event) {
+    if (event && typeof event.stopPropagation === 'function') {
+        event.stopPropagation();
+    }
+    chartPopupPinned = false;
+    selectedChartIndex = null;
+    const popup = document.getElementById('chart-detail-popup');
+    if (popup) popup.hidden = true;
+    if (weatherChart) {
+        weatherChart.setActiveElements([]);
+        if (weatherChart.tooltip && typeof weatherChart.tooltip.setActiveElements === 'function') {
+            weatherChart.tooltip.setActiveElements([], { x: 0, y: 0 });
+        }
+        weatherChart.update('none');
+    }
+};
+
+function handleChartTooltip(context) {
+    const { tooltip } = context;
+    if (!tooltip || tooltip.opacity === 0) {
+        if (!chartPopupPinned) {
+            const popup = document.getElementById('chart-detail-popup');
+            if (popup && !popup.hidden) {
+                selectedChartIndex = null;
+                popup.hidden = true;
+            }
+        }
+        return;
+    }
+
+    if (chartPopupPinned) return;
+
+    const firstPoint = tooltip.dataPoints?.[0];
+    if (!firstPoint) return;
+    openChartPopup(firstPoint.dataIndex, tooltip.caretX, false);
+}
+
+function renderChartSeriesLegend() {
+    const legendEl = document.getElementById('chart-series-legend');
+    if (!legendEl || !weatherChart) return;
+
+    const items = [
+        { index: 0, label: 'Máx °C', color: '#ba1a1a', type: 'line' },
+        { index: 1, label: 'Mín °C', color: '#386a20', type: 'line' },
+        { index: 2, label: 'Chuva obs.', color: '#006c99', type: 'bar' },
+        { index: 3, label: 'Chuva prev.', color: '#4fc3f7', type: 'bar' }
+    ];
+
+    legendEl.innerHTML = '';
+    items.forEach(item => {
+        const visible = weatherChart.isDatasetVisible(item.index);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chart-legend-chip${visible ? '' : ' is-hidden'}`;
+        btn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+        btn.innerHTML = `<span class="legend-dot ${item.type}" style="background:${item.color};"></span><span>${item.label}</span>`;
+        btn.addEventListener('click', () => {
+            if (!weatherChart) return;
+            const nowVisible = weatherChart.isDatasetVisible(item.index);
+            weatherChart.setDatasetVisibility(item.index, !nowVisible);
+            btn.classList.toggle('is-hidden', nowVisible);
+            btn.setAttribute('aria-pressed', (!nowVisible).toString());
+            weatherChart.update('none');
+        });
+        legendEl.appendChild(btn);
+    });
+}
+
+function updateChartVisualDensity() {
+    if (!weatherChart || !weatherChart.scales?.x) return;
+    const xScale = weatherChart.scales.x;
+    const minIdx = Number.isFinite(xScale.min) ? xScale.min : 0;
+    const maxIdx = Number.isFinite(xScale.max) ? xScale.max : Math.max(0, currentChartTimeline.length - 1);
+    const visibleDays = Math.max(1, Math.round(maxIdx - minIdx + 1));
+
+    let borderWidth = 1.75;
+    let pointRadius = 0;
+    let tension = 0.35;
+    let rainObsColor = 'rgba(0, 108, 153, 0.70)';
+
+    if (visibleDays > 160) {
+        borderWidth = 1.2;
+        pointRadius = 0;
+        tension = 0.25;
+        rainObsColor = 'rgba(0, 108, 153, 0.48)';
+    } else if (visibleDays <= 40) {
+        borderWidth = 2.1;
+        pointRadius = 2;
+        tension = 0.35;
+        rainObsColor = 'rgba(0, 108, 153, 0.82)';
+    }
+
+    const ds = weatherChart.data.datasets;
+    if (ds[0]) {
+        ds[0].borderWidth = borderWidth;
+        ds[0].pointRadius = pointRadius;
+        ds[0].tension = tension;
+    }
+    if (ds[1]) {
+        ds[1].borderWidth = borderWidth;
+        ds[1].pointRadius = pointRadius;
+        ds[1].tension = tension;
+    }
+    if (ds[2]) {
+        ds[2].backgroundColor = rainObsColor;
+    }
+    weatherChart.update('none');
+}
+
 function renderChart(timeline) {
     currentChartTimeline = timeline || [];
-    const ctx = document.getElementById('forecastChart').getContext('2d');
+    window.closeChartPopup();
+    bindChartOutsideClick();
+
+    const canvas = document.getElementById('forecastChart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
     if (weatherChart) {
         weatherChart.destroy();
     }
+
+    const isMobile = window.innerWidth <= 640;
+    lastChartIsMobile = isMobile;
 
     const consultation = getCurrentConsultation();
     const regionId = consultation.location.regionId;
     const cropInfo = getCropInfo(consultation.type);
     const regional = cropInfo?.regional?.[regionId];
 
-    const labels = timeline.map(d => {
+    const labels = currentChartTimeline.map(d => {
         const [y, m, day] = d.date.split('-').map(Number);
         return new Date(y, m - 1, day).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     });
 
-    const maxTemps = timeline.map(d => d.maxTemp);
-    const minTemps = timeline.map(d => d.minTemp);
-    const rainObserved = timeline.map(d => (d.isForecast ? null : d.precip));
-    const rainForecast = timeline.map(d => (d.isForecast ? d.precip : null));
+    const maxTemps = currentChartTimeline.map(d => d.maxTemp);
+    const minTemps = currentChartTimeline.map(d => d.minTemp);
+    const rainObserved = currentChartTimeline.map(d => (d.isForecast ? null : d.precip));
+    const rainForecast = currentChartTimeline.map(d => (d.isForecast ? d.precip : null));
 
-    const stageCache = timeline.map(d => calculateStage(consultation.type, consultation.plantingDate, d.date, regionId, null));
+    const stageCache = currentChartTimeline.map(d => calculateStage(consultation.type, consultation.plantingDate, d.date, regionId, null));
+    currentChartStageCache = stageCache;
 
     const annotations = {};
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const todayIndex = timeline.findIndex(d => d.date === todayStr);
+    const todayIndex = currentChartTimeline.findIndex(d => d.date === todayStr);
 
     if (todayIndex !== -1) {
         annotations.todayLine = {
             type: 'line',
             xMin: todayIndex,
             xMax: todayIndex,
-            borderColor: 'rgba(0, 0, 0, 0.55)',
-            borderWidth: 2,
-            borderDash: [6, 6],
+            borderColor: 'rgba(0, 0, 0, 0.5)',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
             label: {
                 content: 'Hoje',
                 display: true,
                 position: 'start',
-                backgroundColor: 'rgba(0,0,0,0.75)',
-                color: 'white',
-                font: { size: 10 }
+                backgroundColor: 'rgba(0, 0, 0, 0.72)',
+                color: '#fff',
+                font: { size: 9.5, weight: '600' },
+                padding: { x: 5, y: 2 },
+                borderRadius: 4
             }
         };
     }
 
     const currentStage = calculateStage(consultation.type, consultation.plantingDate, todayStr, regionId, null);
+    let tCrit = null;
     if (currentStage) {
-        const tCrit = currentStage.tMaxCritical + (regional?.tHeatAdjustment || 0);
+        tCrit = currentStage.tMaxCritical + (regional?.tHeatAdjustment || 0);
         annotations.heatThreshold = {
             type: 'line',
             yScaleID: 'y',
@@ -898,10 +1165,14 @@ function renderChart(timeline) {
             label: {
                 content: `Máx Crítica (${tCrit}°C)`,
                 display: true,
-                position: 'end',
-                backgroundColor: 'rgba(216, 67, 21, 0.85)',
+                position: 'start',
+                xAdjust: 6,
+                yAdjust: -10,
+                backgroundColor: 'rgba(216, 67, 21, 0.84)',
                 color: '#fff',
-                font: { size: 10 }
+                font: { size: 9.5, weight: '600' },
+                padding: { x: 5, y: 2 },
+                borderRadius: 4
             }
         };
     }
@@ -911,7 +1182,7 @@ function renderChart(timeline) {
         let currentStageType = null;
         let startIdx = -1;
 
-        timeline.forEach((day, index) => {
+        currentChartTimeline.forEach((day, index) => {
             const st = stageCache[index];
             const stageName = st ? st.stage : 'NONE';
             const stageType = st ? st.type : 'NONE';
@@ -924,7 +1195,7 @@ function renderChart(timeline) {
                 currentStageType = stageType;
                 startIdx = index;
             }
-            if (index === timeline.length - 1 && currentStageName && currentStageName !== 'NONE' && startIdx !== -1) {
+            if (index === currentChartTimeline.length - 1 && currentStageName && currentStageName !== 'NONE' && startIdx !== -1) {
                 addStageBox(annotations, currentStageType, currentStageName, startIdx, index);
             }
         });
@@ -932,10 +1203,10 @@ function renderChart(timeline) {
 
     function addStageBox(obj, type, name, start, end) {
         const colors = {
-            VEGETATIVE: 'rgba(76, 175, 80, 0.11)',
-            REPRODUCTIVE: 'rgba(255, 193, 7, 0.18)',
-            MATURATION: 'rgba(121, 85, 72, 0.12)',
-            HARVEST: 'rgba(33, 150, 243, 0.11)'
+            VEGETATIVE: 'rgba(76, 175, 80, 0.08)',
+            REPRODUCTIVE: 'rgba(255, 193, 7, 0.13)',
+            MATURATION: 'rgba(121, 85, 72, 0.09)',
+            HARVEST: 'rgba(33, 150, 243, 0.09)'
         };
         const id = `box${Object.keys(obj).length}`;
         const labelText = name.split('(')[0].trim();
@@ -946,21 +1217,26 @@ function renderChart(timeline) {
             xMax: end + 0.5,
             yMin: 'min',
             yMax: 'max',
-            backgroundColor: colors[type] || 'rgba(0,0,0,0.05)',
+            backgroundColor: colors[type] || 'rgba(0,0,0,0.04)',
             borderWidth: 0,
             label: {
                 content: labelText,
-                display: (end - start) >= 8,
-                position: 'start',
-                rotation: (end - start) < 12 ? 270 : 0,
-                yAdjust: 10,
-                font: { size: 10, weight: 'bold' }
+                display: (ctx) => getVisibleBoxWidthPx(ctx, start, end) >= 44,
+                position: { x: 'center', y: 'start' },
+                rotation: 0,
+                yAdjust: 6,
+                backgroundColor: 'rgba(255, 255, 255, 0.80)',
+                color: '#1a1c18',
+                font: { size: 10, weight: '600' },
+                padding: { x: 4, y: 2 },
+                borderRadius: 4
             }
         };
     }
 
     weatherChart = new Chart(ctx, {
         type: 'bar',
+        plugins: [selectedDayPlugin],
         data: {
             labels,
             datasets: [
@@ -970,9 +1246,11 @@ function renderChart(timeline) {
                     data: maxTemps,
                     borderColor: '#ba1a1a',
                     backgroundColor: '#ba1a1a',
-                    borderWidth: 1.7,
+                    borderWidth: 1.75,
                     pointRadius: 0,
+                    pointHoverRadius: 4,
                     tension: 0.35,
+                    order: 1,
                     yAxisID: 'y'
                 },
                 {
@@ -981,23 +1259,29 @@ function renderChart(timeline) {
                     data: minTemps,
                     borderColor: '#386a20',
                     backgroundColor: '#386a20',
-                    borderWidth: 1.7,
+                    borderWidth: 1.75,
                     pointRadius: 0,
+                    pointHoverRadius: 4,
                     tension: 0.35,
+                    order: 1,
                     yAxisID: 'y'
                 },
                 {
                     type: 'bar',
                     label: 'Chuva Observada (mm)',
                     data: rainObserved,
-                    backgroundColor: '#006c99',
+                    backgroundColor: 'rgba(0, 108, 153, 0.70)',
+                    borderRadius: 2,
+                    order: 3,
                     yAxisID: 'y1'
                 },
                 {
                     type: 'bar',
                     label: 'Chuva Prevista (mm)',
                     data: rainForecast,
-                    backgroundColor: '#4fc3f7',
+                    backgroundColor: 'rgba(79, 195, 247, 0.78)',
+                    borderRadius: 2,
+                    order: 3,
                     yAxisID: 'y1'
                 }
             ]
@@ -1006,62 +1290,83 @@ function renderChart(timeline) {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
+            onClick: (event, _elements, chart) => {
+                const hits = chart.getElementsAtEventForMode(event, 'index', { intersect: false }, true);
+                if (!hits || hits.length === 0) return;
+                const idx = hits[0].index;
+                const caretX = chart.scales?.x?.getPixelForValue(idx);
+                openChartPopup(idx, caretX, true);
+            },
             plugins: {
                 annotation: { annotations },
-                legend: { position: 'top' },
+                legend: { display: false },
                 tooltip: {
-                    callbacks: {
-                        afterBody: (items) => {
-                            if (!items || !items.length) return [];
-                            const idx = items[0].dataIndex;
-                            const day = timeline[idx];
-                            const st = stageCache[idx];
-                            const lines = [];
-                            if (day) {
-                                lines.push(`Tipo: ${day.isForecast ? 'Previsão' : 'Observado'}${day.et0 != null ? ` · ET₀: ${day.et0} mm` : ''}`);
-                            }
-                            if (st) {
-                                lines.push(`Fase: ${st.dap} DAP — ${st.stage}`);
-                            }
-                            return lines;
-                        }
-                    }
+                    enabled: false,
+                    external: handleChartTooltip
                 },
                 zoom: {
                     zoom: {
                         wheel: { enabled: true },
                         pinch: { enabled: true },
-                        mode: 'x'
+                        mode: 'x',
+                        onZoomStart: () => { window.closeChartPopup(); },
+                        onZoomComplete: () => { updateChartVisualDensity(); }
                     },
-                    pan: { enabled: true, mode: 'x' },
+                    pan: {
+                        enabled: true,
+                        mode: 'x',
+                        onPanStart: () => { window.closeChartPopup(); },
+                        onPanComplete: () => { updateChartVisualDensity(); }
+                    },
                     limits: { x: { min: 'original', max: 'original' } }
                 }
             },
             scales: {
-                x: { ticks: { maxTicksLimit: 10 } },
+                x: {
+                    grid: { display: false },
+                    ticks: {
+                        maxTicksLimit: isMobile ? 6 : 10,
+                        maxRotation: 0,
+                        autoSkipPadding: 12,
+                        font: { size: isMobile ? 10 : 11 }
+                    }
+                },
                 y: {
                     type: 'linear',
                     display: true,
                     position: 'left',
-                    title: { display: true, text: 'Temperatura (°C)' }
+                    grace: '14%',
+                    suggestedMax: tCrit != null ? tCrit + 3 : undefined,
+                    title: { display: !isMobile, text: 'Temperatura (°C)' },
+                    grid: { color: 'rgba(0, 0, 0, 0.06)' },
+                    ticks: {
+                        font: { size: isMobile ? 10 : 11 },
+                        callback: isMobile ? (v) => `${v}°` : undefined
+                    }
                 },
                 y1: {
                     type: 'linear',
                     display: true,
                     position: 'right',
                     min: 0,
-                    title: { display: true, text: 'Precipitação (mm)' },
-                    grid: { drawOnChartArea: false }
+                    title: { display: !isMobile, text: 'Precipitação (mm)' },
+                    grid: { drawOnChartArea: false },
+                    ticks: {
+                        font: { size: isMobile ? 10 : 11 },
+                        callback: isMobile ? (v) => `${v}mm` : undefined
+                    }
                 }
             }
         }
     });
 
+    renderChartSeriesLegend();
     applyChartRange(currentChartRange);
 }
 
 window.applyChartRange = function (range) {
     currentChartRange = range;
+    window.closeChartPopup();
     document.querySelectorAll('.chart-controls .chip-btn[data-range]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.range === range);
     });
@@ -1071,6 +1376,7 @@ window.applyChartRange = function (range) {
     const total = currentChartTimeline.length;
     if (range === 'all') {
         weatherChart.zoomScale('x', { min: 0, max: total - 1 }, 'none');
+        updateChartVisualDensity();
         return;
     }
 
@@ -1083,6 +1389,7 @@ window.applyChartRange = function (range) {
         const min = Math.max(0, anchor - 15);
         const max = Math.min(total - 1, anchor + 15);
         weatherChart.zoomScale('x', { min, max }, 'none');
+        updateChartVisualDensity();
         return;
     }
 
@@ -1094,10 +1401,11 @@ window.applyChartRange = function (range) {
         if (pIdx !== -1) startIdx = Math.max(0, pIdx - 7);
     }
     weatherChart.zoomScale('x', { min: startIdx, max: total - 1 }, 'none');
+    updateChartVisualDensity();
 };
 
 window.resetChartZoom = function () {
-    applyChartRange('all');
+    applyChartRange('season');
 };
 
 // --- View 2: Culturas Monitoradas (clima próprio por município) ---

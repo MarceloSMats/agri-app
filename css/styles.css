@@ -380,6 +380,11 @@ h1 {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 5;
+    padding-bottom: 8px;
 }
 
 .modal h3 {
@@ -583,6 +588,6 @@ h1 {
     }
 
     .chart-card .chart-container {
-        height: 280px;
+        height: 300px;
     }
 }
