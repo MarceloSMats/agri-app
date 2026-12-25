@@ -106,6 +106,15 @@ button,
         align-items: center;
         justify-content: center;
     }
+
+    .chart-popup-close {
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    .chart-legend-chip {
+        min-height: 32px;
+    }
 }
 
 /* Tablet / landscape edge-to-edge support with left nav rail */
