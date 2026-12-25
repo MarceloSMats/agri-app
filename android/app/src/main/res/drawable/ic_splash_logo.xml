@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Circular green emblem centered for AndroidX SplashScreen -->
+    <path
+        android:fillColor="#386A20"
+        android:pathData="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z" />
+    <!-- Sun dot -->
+    <path
+        android:fillColor="#F5C74D"
+        android:pathData="M65,33 A6,6 0 1,0 65,45 A6,6 0 1,0 65,33 Z" />
+    <!-- Stem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52.5,69 L55.5,69 L55.5,45 L52.5,45 Z" />
+    <!-- Left leaf -->
+    <path
+        android:fillColor="#B7F397"
+        android:pathData="M53,58 C44,58 37,51 36,42 C45,42 52,48 53,58 Z" />
+    <!-- Right leaf -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M55,54 C56,45 63,39 72,39 C71,48 64,54 55,54 Z" />
+    <!-- Field arc -->
+    <path
+        android:fillColor="#B7F397"
+        android:pathData="M36,71 C46,65 62,65 72,71 C62,69 46,69 36,71 Z" />
+</vector>

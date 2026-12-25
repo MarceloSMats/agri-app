@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AgriInsight</string>
+    <string name="location_permission_denied">Permissão de localização negada. Você pode concedê-la nas configurações ou buscar o município manualmente.</string>
+    <string name="location_unavailable">Não foi possível obter a localização no momento. Verifique se o GPS está ativado.</string>
+    <string name="open_external_error">Nenhum aplicativo encontrado para abrir este link.</string>
+</resources>

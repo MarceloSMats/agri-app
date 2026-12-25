@@ -1,0 +1,177 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag da release (ex.: v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+        type: string
+      prerelease:
+        description: 'Marcar como pré-release'
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - '.github/workflows/android-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run web agronomy tests
+        run: npm test
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="v2.0.0-pr"
+          fi
+          VERSION_NAME="${TAG#v}"
+          VERSION_CODE="${RUN_NUMBER:-1}"
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Decode Android release keystore (optional)
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "${{ runner.temp }}/agriinsight-release.keystore"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=${{ runner.temp }}/agriinsight-release.keystore" >> "$GITHUB_OUTPUT"
+            echo "Assinatura de release habilitada via GitHub Secrets."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "Secrets de assinatura ausentes; gerando artefatos release sem assinatura."
+          fi
+
+      - name: Run Android unit tests and build release + debug artifacts
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease bundleRelease assembleDebug \
+            -PversionName="${{ steps.meta.outputs.version_name }}" \
+            -PversionCode="${{ steps.meta.outputs.version_code }}" \
+            --no-daemon
+
+      - name: Package release artifacts and checksums
+        env:
+          TAG: ${{ steps.meta.outputs.release_tag }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          mkdir -p release-artifacts
+          if [ "$SIGNED" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "release-artifacts/AgriInsight-${TAG}-release.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/AgriInsight-${TAG}-release.aab"
+          else
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "release-artifacts/AgriInsight-${TAG}-release-unsigned.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "release-artifacts/AgriInsight-${TAG}-release-unsigned.aab"
+          fi
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-artifacts/AgriInsight-${TAG}-debug.apk"
+          (cd release-artifacts && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-artifacts
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: agriinsight-android-${{ steps.meta.outputs.release_tag }}
+          path: release-artifacts/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.release_tag }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
+          PRERELEASE: ${{ inputs.prerelease || false }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            SIGN_NOTE="Build de release **assinado** com a keystore configurada nos GitHub Secrets."
+          else
+            SIGN_NOTE="Build de release **sem assinatura** (aguardando configuração dos 4 GitHub Secrets da keystore: \`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, \`ANDROID_KEY_PASSWORD\`). Para teste imediato no aparelho, utilize o arquivo \`AgriInsight-${TAG}-debug.apk\`."
+          fi
+
+          cat <<EOF > release-notes.md
+          ## AgriInsight ${TAG} (Android)
+
+          Aplicativo Android nativo (Kotlin + AndroidX + Material 3) com motor agronômico completo empacotado offline (54 culturas em 11 categorias × 6 macrorregiões brasileiras, fenologia regional, ciclos perenes, GDD, balanço hídrico FAO-56/33, ZARC e previsão de 16 dias via Open-Meteo).
+
+          ### Status da assinatura
+          ${SIGN_NOTE}
+
+          ### Arquivos incluídos
+          - APK de release (R8 + resource shrinking)
+          - Android App Bundle (\`.aab\`) para distribuição
+          - APK debug para instalação rápida via \`adb install\`
+          - \`SHA256SUMS.txt\` para verificação de integridade
+          EOF
+
+          EXTRA_FLAGS=""
+          if [ "$PRERELEASE" = "true" ]; then
+            EXTRA_FLAGS="--prerelease"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --title "AgriInsight ${TAG} (Android)" \
+              --notes-file release-notes.md \
+              $EXTRA_FLAGS
+          fi
+
+      - name: Cleanup temporary keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/agriinsight-release.keystore"

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="agri_primary">#386A20</color>
+    <color name="agri_primary_dark">#274D14</color>
+    <color name="agri_primary_container">#B7F397</color>
+    <color name="agri_on_primary_container">#042100</color>
+    <color name="agri_surface">#FDFDF5</color>
+    <color name="agri_surface_container">#F0F1EB</color>
+    <color name="agri_on_surface">#1A1C18</color>
+</resources>
